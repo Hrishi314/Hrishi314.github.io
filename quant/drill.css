@@ -93,3 +93,11 @@ kbd { font-family: var(--font-mono); font-size: 0.75rem; padding: 0.05rem 0.35re
   .choices { grid-template-columns: 1fr; }
 }
 .arena { scroll-margin-top: 84px; }
+
+/* GitHub backup panel */
+.gh-status { margin: 0.2rem 0 0.7rem; }
+.gh-settings { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 0.8rem; }
+.gh-settings > summary { cursor: pointer; font-weight: 600; color: var(--heading); font-size: 0.92rem; }
+.gh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.7rem; margin-top: 0.8rem; }
+.gh-grid .input { width: 100%; box-sizing: border-box; }
+.gh-inline { margin: 0.8rem 0 0; }

@@ -11,6 +11,16 @@
   if (!Array.isArray(db.sessions)) db = { v: 1, settings: null, sessions: [] };
   const save = () => DB.save(db);
 
+  /* ---------- GitHub backup ---------- */
+  if (!Array.isArray(db.deleted)) db.deleted = [];
+  const GH = {
+    tool: '80-in-8', label: '80 in 8', path: 'sessions/80-in-8.json',
+    getDb: () => db,
+    setDb: (m) => { db.sessions = m.sessions; db.deleted = m.deleted; save(); renderHistory(); },
+  };
+  const changed = () => { save(); window.GHSync.autoSync(GH); };
+  const forget = (ids) => { db.deleted = [...new Set(db.deleted.concat(ids))]; };
+
   const DEFAULTS = { mode: 'exam', pen: 1, skip: true, count: 40, types: TYPE_KEYS.slice(), feedback: true };
   let st = Object.assign({}, DEFAULTS, db.settings || {});
   st.types = (st.types || []).filter((t) => TYPES[t]); if (!st.types.length) st.types = TYPE_KEYS.slice();
@@ -150,6 +160,7 @@
     }, s, { net: s.correct - R.r.pen * s.wrong });
     db.sessions.push(session);
     const ok = save();
+    window.GHSync.autoSync(GH);
     showResult(session, ok);
     lastId = session.id;
     renderHistory();
@@ -214,6 +225,7 @@
       h('h3', { style: 'font-size:1rem; margin:1.3rem 0 0.4rem' }, 'Review'),
       reviewWrap,
       saved === false ? h('p', { class: 'small bad' }, 'This browser blocked storage, so the attempt was not saved.') : null,
+      fromHistory ? null : h('p', { class: 'small muted gh-inline', 'data-path': GH.path }, window.GHSync.ready() ? 'GitHub backup: syncing…' : 'GitHub backup is off. Connect it under Your attempts.'),
       h('div', { class: 'btn-row', style: 'margin-top:1.2rem' }, [
         h('button', { class: 'btn btn-primary', type: 'button', id: 'again-btn', onclick: start }, fromHistory ? 'Start a new attempt' : 'Try again'),
         h('button', { class: 'btn', type: 'button', onclick: () => { box.hidden = true; $('setup').hidden = false; } }, 'Change settings'),
@@ -284,7 +296,7 @@
         h('td', { style: 'white-space:nowrap' }, [
           h('button', { class: 'linkish small', type: 'button', onclick: () => { if (!run) showResult(s, null, true); } }, 'Review'), ' ',
           h('button', { class: 'icon-btn', type: 'button', title: 'Delete this attempt', 'aria-label': 'Delete attempt from ' + fmtDate(s.ts), onclick: (e) => twoStep(e.currentTarget, '✕', 'Delete?', () => {
-            db.sessions = db.sessions.filter((x) => x.id !== s.id); save(); renderHistory();
+            forget([s.id]); db.sessions = db.sessions.filter((x) => x.id !== s.id); changed(); renderHistory();
           }) }, '✕'),
         ]),
       ]))),
@@ -323,19 +335,22 @@
   $('import-json').addEventListener('change', (e) => readJSONFile(e.target, (err, data) => {
     if (err || !data || !Array.isArray(data.sessions)) return msg('That file is not an attempts export.');
     const have = new Set(db.sessions.map((s) => s.id));
-    const add = data.sessions.filter((s) => s && s.id && !have.has(s.id) && typeof s.net === 'number' && Array.isArray(s.items) && s.byType);
+    const gone = new Set(db.deleted);
+    const add = data.sessions.filter((s) => s && s.id && !have.has(s.id) && !gone.has(s.id) && typeof s.net === 'number' && Array.isArray(s.items) && s.byType);
     db.sessions = db.sessions.concat(add).sort((a, b) => a.ts - b.ts);
-    save(); renderHistory();
+    changed(); renderHistory();
     msg(`Imported ${add.length} new attempt${add.length === 1 ? '' : 's'}.`);
   }));
   $('clear-all').addEventListener('click', (e) => {
     const btn = e.currentTarget;
     twoStep(btn, 'Delete all attempts', 'Click again to delete all', () => {
-      db.sessions = []; save(); renderHistory(); msg('All attempts deleted.');
+      forget(db.sessions.map((s) => s.id)); db.sessions = []; changed(); renderHistory(); msg('All attempts deleted.');
       delete btn.dataset.armed; btn.textContent = 'Delete all attempts';
     });
   });
 
   renderSetup();
   renderHistory();
+  window.GHSync.panel($('gh-panel'), GH);
+  window.GHSync.autoSync(GH);
 })();

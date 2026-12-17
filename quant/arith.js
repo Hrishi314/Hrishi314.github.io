@@ -64,6 +64,16 @@
   }
   const save = () => DB.save(db);
 
+  /* ---------- GitHub backup ---------- */
+  if (!Array.isArray(db.deleted)) db.deleted = [];
+  const GH = {
+    tool: 'speed-arithmetic', label: 'Speed arithmetic', path: 'sessions/speed-arithmetic.json',
+    getDb: () => db,
+    setDb: (m) => { db.sessions = m.sessions; db.deleted = m.deleted; save(); renderHistory(); },
+  };
+  const changed = () => { save(); window.GHSync.autoSync(GH); };
+  const forget = (ids) => { db.deleted = [...new Set(db.deleted.concat(ids))]; };
+
   /* ---------- setup UI ---------- */
   function renderSetup() {
     const p = presetOf(settings);
@@ -189,6 +199,7 @@
     };
     db.sessions.push(session);
     const saved = save();
+    window.GHSync.autoSync(GH);
     showResult(session, prevBest, prior, saved);
     lastId = session.id;
     filter = key;
@@ -230,6 +241,7 @@
             : h('p', { class: 'small muted' }, 'No problems solved.')]),
       ]),
       saved ? null : h('p', { class: 'small bad' }, 'This browser blocked storage, so the session was not saved.'),
+      h('p', { class: 'small muted gh-inline', 'data-path': GH.path }, window.GHSync.ready() ? 'GitHub backup: syncing…' : 'GitHub backup is off. Connect it under Your sessions.'),
       h('div', { class: 'btn-row', style: 'margin-top:1.2rem' }, [
         h('button', { class: 'btn btn-primary', type: 'button', id: 'again-btn', onclick: start }, 'Play again'),
         h('button', { class: 'btn', type: 'button', onclick: () => { $('result').hidden = true; $('setup').hidden = false; } }, 'Change settings'),
@@ -290,7 +302,7 @@
         h('td', { class: 'num' }, (s.score / (s.duration / 60)).toFixed(1)),
         ...OP_KEYS.map((k) => h('td', { class: 'num' }, s.ops[k] && s.ops[k].n ? (s.ops[k].ms / s.ops[k].n / 1000).toFixed(2) : '—')),
         h('td', null, h('button', { class: 'icon-btn', type: 'button', title: 'Delete this session', 'aria-label': 'Delete session from ' + fmtDate(s.ts), onclick: (e) => twoStep(e.currentTarget, '✕', 'Delete?', () => {
-          db.sessions = db.sessions.filter((x) => x.id !== s.id); save(); renderHistory();
+          forget([s.id]); db.sessions = db.sessions.filter((x) => x.id !== s.id); changed(); renderHistory();
         }) }, '✕')),
       ]))),
     ]));
@@ -328,16 +340,19 @@
   $('import-json').addEventListener('change', (e) => readJSONFile(e.target, (err, data) => {
     if (err || !data || !Array.isArray(data.sessions)) return msg('That file is not a sessions export.');
     const have = new Set(db.sessions.map((s) => s.id));
-    const add = data.sessions.filter((s) => s && s.id && !have.has(s.id) && typeof s.score === 'number' && s.cfg && s.ops);
+    const gone = new Set(db.deleted);
+    const add = data.sessions.filter((s) => s && s.id && !have.has(s.id) && !gone.has(s.id) && typeof s.score === 'number' && s.cfg && s.ops);
     db.sessions = db.sessions.concat(add).sort((a, b) => a.ts - b.ts);
-    save(); filter = null; renderHistory();
+    changed(); filter = null; renderHistory();
     msg(`Imported ${add.length} new session${add.length === 1 ? '' : 's'}.`);
   }));
   $('clear-all').addEventListener('click', (e) => twoStep(e.currentTarget, 'Delete all sessions', 'Click again to delete all', () => {
-    db.sessions = []; save(); filter = null; renderHistory(); msg('All sessions deleted.');
+    forget(db.sessions.map((s) => s.id)); db.sessions = []; changed(); filter = null; renderHistory(); msg('All sessions deleted.');
     e.currentTarget.textContent = 'Delete all sessions'; delete e.currentTarget.dataset.armed;
   }));
 
   renderSetup();
   renderHistory();
+  window.GHSync.panel($('gh-panel'), GH);
+  window.GHSync.autoSync(GH);
 })();
