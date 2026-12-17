@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hrishikesh S — DSA Patterns</title>
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="dsa.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="../index.html">Hrishikesh S</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+      <div class="nav-menu">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../courses.html">Courses</a>
+        <a href="../cv.html">CV</a>
+        <a href="../about.html">About</a>
+        <a href="../personal.html">Personal</a>
+        <a href="index.html" class="active">DSA</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="section section-tight">
+      <div class="container stack">
+        <p class="small" style="margin:0"><a href="index.html">← All plans</a></p>
+        <div class="section-header" style="margin-bottom:0">
+          <h2>Pattern cheat sheet</h2>
+          <p class="muted">Find the cue in the problem, then start from the pattern. Each template below is short enough to write from memory in under 3 minutes, so practise until you can.</p>
+        </div>
+        <nav class="toc" id="toc" aria-label="Patterns"></nav>
+
+        <div class="surface table-wrap">
+          <table class="cheat">
+            <thead><tr><th>If the problem says or implies…</th><th>Try</th><th>Complexity</th></tr></thead>
+            <tbody>
+              <tr><td>Longest or shortest contiguous subarray or substring with a condition</td><td>Sliding window</td><td>O(n)</td></tr>
+              <tr><td>Count subarrays with sum or XOR = K, or with negative numbers</td><td>Prefix sum + hash map</td><td>O(n)</td></tr>
+              <tr><td>Count subarrays with <em>exactly</em> K of something</td><td>atMost(K) − atMost(K−1)</td><td>O(n)</td></tr>
+              <tr><td>Sorted array, pair or triplet sum, palindrome check</td><td>Two pointers</td><td>O(n) or O(n²)</td></tr>
+              <tr><td>Next or previous greater or smaller element, histogram, span</td><td>Monotonic stack</td><td>O(n)</td></tr>
+              <tr><td>Max or min of every window of size k</td><td>Monotonic deque</td><td>O(n)</td></tr>
+              <tr><td>"Minimum possible maximum", "smallest X that is feasible"</td><td>Binary search on the answer</td><td>O(n log range)</td></tr>
+              <tr><td>Top K, K closest, merge K sorted, running median</td><td>Heap</td><td>O(n log k)</td></tr>
+              <tr><td>Overlapping intervals, meeting rooms</td><td>Sort by start, then sweep or heap</td><td>O(n log n)</td></tr>
+              <tr><td>Fewest steps on a grid or unweighted graph</td><td>BFS (multi-source if several starts)</td><td>O(V + E)</td></tr>
+              <tr><td>Shortest path with positive weights</td><td>Dijkstra</td><td>O(E log V)</td></tr>
+              <tr><td>Count islands or components, flood fill</td><td>DFS, BFS or Union-Find</td><td>O(V + E)</td></tr>
+              <tr><td>Prerequisites, ordering, cycle in a directed graph</td><td>Topological sort (Kahn's)</td><td>O(V + E)</td></tr>
+              <tr><td>Edges arrive one by one, "are these connected?"</td><td>Union-Find</td><td>≈ O(1) per op</td></tr>
+              <tr><td>All subsets, permutations or combinations; n ≤ 20</td><td>Backtracking</td><td>O(2ⁿ) or O(n!)</td></tr>
+              <tr><td>Prefix search, word dictionary, autocomplete</td><td>Trie</td><td>O(length)</td></tr>
+              <tr><td>"Number of ways", min or max cost, overlapping subproblems</td><td>DP (top-down with @cache first)</td><td>states × transitions</td></tr>
+              <tr><td>Two strings: edit, match, common subsequence</td><td>2D DP over (i, j)</td><td>O(n·m)</td></tr>
+              <tr><td>Pick items under a capacity; "can we reach sum S?"</td><td>Knapsack DP</td><td>O(n·S)</td></tr>
+              <tr><td>Tree: a value computed from children</td><td>Post-order DFS returning a value</td><td>O(n)</td></tr>
+              <tr><td>BST: kth smallest, validate, range</td><td>Inorder traversal or pass bounds</td><td>O(n) or O(h)</td></tr>
+              <tr><td>O(1) get and put with eviction</td><td>Hash map + doubly linked list</td><td>O(1)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="surface">
+          <h3 style="margin-top:0">Read the constraints first</h3>
+          <p class="small" style="margin:0">n ≤ 20 → bitmask or backtracking · n ≤ 500 → O(n³) · n ≤ 10⁴ → O(n²) · n ≤ 10⁵–10⁶ → O(n log n) or O(n) · n ≥ 10⁹ → O(log n) or math.</p>
+        </div>
+
+        <article class="surface pattern-section" id="sliding-window">
+          <h3>Sliding window</h3>
+          <p>Grow the right edge. While the window is invalid, shrink from the left. Then record the answer. For "exactly K", count atMost(K) − atMost(K−1).</p>
+<pre class="code">def at_most(nums, k):
+    cnt, left, res = {}, 0, 0
+    for right, x in enumerate(nums):
+        cnt[x] = cnt.get(x, 0) + 1
+        while len(cnt) &gt; k:              # window invalid → shrink
+            cnt[nums[left]] -= 1
+            if cnt[nums[left]] == 0: del cnt[nums[left]]
+            left += 1
+        res += right - left + 1          # subarrays ending at right
+    return res
+# exactly k = at_most(nums, k) - at_most(nums, k - 1)</pre>
+          <div class="tag-list" data-topic="sliding-window"></div>
+        </article>
+
+        <article class="surface pattern-section" id="prefix-sum">
+          <h3>Prefix sum + hashing</h3>
+          <p>A subarray sum is the difference of two prefix sums. Count how many earlier prefixes equal <code>p − k</code>.</p>
+<pre class="code">def subarray_sum(nums, k):
+    seen, p, count = {0: 1}, 0, 0
+    for x in nums:
+        p += x
+        count += seen.get(p - k, 0)
+        seen[p] = seen.get(p, 0) + 1
+    return count
+# divisible by k: key = p % k ; equal 0s and 1s: map 0 → -1, find sum 0</pre>
+          <div class="tag-list" data-topic="prefix-sum"></div>
+        </article>
+
+        <article class="surface pattern-section" id="monotonic-stack">
+          <h3>Monotonic stack and queue</h3>
+          <p>Keep the stack sorted, and pop while the new element breaks the order. Each pop is when that element's answer becomes known. For window maximums, a deque of indices with decreasing values does the same job.</p>
+<pre class="code">def next_greater(nums):
+    res, st = [-1] * len(nums), []       # indices, values decreasing
+    for i, x in enumerate(nums):
+        while st and nums[st[-1]] &lt; x:
+            res[st.pop()] = x
+        st.append(i)
+    return res
+
+from collections import deque
+def window_max(nums, k):
+    dq, out = deque(), []
+    for i, x in enumerate(nums):
+        while dq and nums[dq[-1]] &lt;= x: dq.pop()
+        dq.append(i)
+        if dq[0] == i - k: dq.popleft()
+        if i &gt;= k - 1: out.append(nums[dq[0]])
+    return out</pre>
+          <div class="tag-list" data-topic="monotonic-stack"></div>
+        </article>
+
+        <article class="surface pattern-section" id="binary-search">
+          <h3>Binary search, including on the answer</h3>
+          <p>If <code>feasible(x)</code> flips from false to true as x grows, binary search the first x where it is true.</p>
+<pre class="code">def first_true(lo, hi, feasible):    # answer lies in [lo, hi]
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if feasible(mid): hi = mid
+        else: lo = mid + 1
+    return lo
+# Koko: feasible(s) = sum(ceil(p / s) for p in piles) &lt;= h</pre>
+          <div class="tag-list" data-topic="binary-search"></div>
+        </article>
+
+        <article class="surface pattern-section" id="trees">
+          <h3>Trees and BSTs</h3>
+          <p>Decide two things: what each call returns to its parent, and which global answer it updates on the side. For a BST, pass bounds down, or use the fact that inorder traversal is sorted.</p>
+<pre class="code">def diameter(root):
+    best = 0
+    def dfs(node):
+        nonlocal best
+        if not node: return 0
+        L, R = dfs(node.left), dfs(node.right)
+        best = max(best, L + R)          # answer through this node
+        return 1 + max(L, R)             # what the parent needs
+    dfs(root); return best
+
+def valid_bst(node, lo=float('-inf'), hi=float('inf')):
+    if not node: return True
+    if not lo &lt; node.val &lt; hi: return False
+    return valid_bst(node.left, lo, node.val) and valid_bst(node.right, node.val, hi)</pre>
+          <div class="tag-list" data-topic="trees"></div>
+        </article>
+
+        <article class="surface pattern-section" id="graphs-1">
+          <h3>Graphs I: BFS, DFS, Union-Find</h3>
+          <p>Mark a node visited when you push it, not when you pop it. Use BFS for shortest steps and DFS or Union-Find for components. For more than 10⁴ nodes, avoid deep recursion in Python.</p>
+<pre class="code">from collections import deque
+def bfs_grid(grid, starts):
+    R, C = len(grid), len(grid[0])
+    q, seen, steps = deque(starts), set(starts), 0
+    while q:
+        for _ in range(len(q)):          # one level = one step
+            r, c = q.popleft()
+            for dr, dc in ((1,0), (-1,0), (0,1), (0,-1)):
+                nr, nc = r + dr, c + dc
+                if 0 &lt;= nr &lt; R and 0 &lt;= nc &lt; C and (nr, nc) not in seen and grid[nr][nc] != '#':
+                    seen.add((nr, nc)); q.append((nr, nc))
+        steps += 1
+    return steps
+
+class DSU:
+    def __init__(self, n): self.p, self.sz = list(range(n)), [1] * n
+    def find(self, x):
+        while self.p[x] != x:
+            self.p[x] = self.p[self.p[x]]; x = self.p[x]
+        return x
+    def union(self, a, b):
+        a, b = self.find(a), self.find(b)
+        if a == b: return False
+        if self.sz[a] &lt; self.sz[b]: a, b = b, a
+        self.p[b] = a; self.sz[a] += self.sz[b]; return True</pre>
+          <div class="tag-list" data-topic="graphs-1"></div>
+        </article>
+
+        <article class="surface pattern-section" id="graphs-2">
+          <h3>Graphs II: topological sort and shortest paths</h3>
+          <p>Kahn's algorithm outputs nodes as their in-degree reaches 0. If fewer than n nodes come out, the graph has a cycle. Dijkstra pops the closest node from a heap and skips stale entries.</p>
+<pre class="code">from collections import deque
+import heapq
+def topo(n, edges):
+    g, indeg = [[] for _ in range(n)], [0] * n
+    for u, v in edges: g[u].append(v); indeg[v] += 1
+    q = deque(i for i in range(n) if indeg[i] == 0); order = []
+    while q:
+        u = q.popleft(); order.append(u)
+        for v in g[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0: q.append(v)
+    return order if len(order) == n else []
+
+def dijkstra(n, adj, src):               # adj[u] = [(v, w), ...]
+    dist = [float('inf')] * n; dist[src] = 0
+    pq = [(0, src)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d &gt; dist[u]: continue         # stale
+        for v, w in adj[u]:
+            if d + w &lt; dist[v]:
+                dist[v] = d + w; heapq.heappush(pq, (dist[v], v))
+    return dist</pre>
+          <div class="tag-list" data-topic="graphs-2"></div>
+        </article>
+
+        <article class="surface pattern-section" id="heap-intervals">
+          <h3>Heaps and intervals</h3>
+          <p>For top K, keep a min-heap of size K. For a running median, use two heaps. For intervals, sort by start, then merge, or sweep with a heap of end times; that heap's maximum size is the number of rooms needed.</p>
+<pre class="code">import heapq
+def min_rooms(intervals):
+    intervals.sort()
+    ends = []
+    for s, e in intervals:
+        if ends and ends[0] &lt; s: heapq.heapreplace(ends, e)   # use &lt;= if touching intervals don't overlap
+        else: heapq.heappush(ends, e)
+    return len(ends)</pre>
+          <div class="tag-list" data-topic="heap-intervals"></div>
+        </article>
+
+        <article class="surface pattern-section" id="backtracking">
+          <h3>Backtracking</h3>
+          <p>Choose, recurse, un-choose. Draw the decision tree first. Sort the input and skip equal neighbours to remove duplicates.</p>
+<pre class="code">def subsets_with_dup(nums):
+    nums.sort(); res = []
+    def bt(start, path):
+        res.append(path[:])
+        for i in range(start, len(nums)):
+            if i &gt; start and nums[i] == nums[i - 1]: continue
+            path.append(nums[i])
+            bt(i + 1, path)              # i for reuse, i+1 for no reuse
+            path.pop()
+    bt(0, []); return res</pre>
+          <div class="tag-list" data-topic="backtracking"></div>
+        </article>
+
+        <article class="surface pattern-section" id="trie-design">
+          <h3>Trie and design</h3>
+          <p>A trie node is a dict of children plus an end flag. Practise LRU Cache twice: once with OrderedDict, then with a hand-written dict and doubly linked list.</p>
+<pre class="code">class Trie:
+    def __init__(self): self.root = {}
+    def insert(self, w):
+        node = self.root
+        for ch in w: node = node.setdefault(ch, {})
+        node['$'] = True
+    def _walk(self, s):
+        node = self.root
+        for ch in s:
+            if ch not in node: return None
+            node = node[ch]
+        return node
+    def search(self, w): n = self._walk(w); return bool(n) and '$' in n
+    def startsWith(self, p): return self._walk(p) is not None
+
+from collections import OrderedDict
+class LRUCache:
+    def __init__(self, cap): self.cap, self.d = cap, OrderedDict()
+    def get(self, k):
+        if k not in self.d: return -1
+        self.d.move_to_end(k); return self.d[k]
+    def put(self, k, v):
+        self.d[k] = v; self.d.move_to_end(k)
+        if len(self.d) &gt; self.cap: self.d.popitem(last=False)</pre>
+          <div class="tag-list" data-topic="trie-design"></div>
+        </article>
+
+        <article class="surface pattern-section" id="dp-1">
+          <h3>DP I: grid and knapsack</h3>
+          <p>Follow four steps: state in words, transition, base cases, iteration order. Write top-down with <code>@cache</code> first. For 0/1 knapsack iterate capacity downwards; for unbounded, iterate upwards.</p>
+<pre class="code">def can_partition(nums):                 # 0/1 knapsack
+    total = sum(nums)
+    if total % 2: return False
+    target = total // 2
+    dp = [True] + [False] * target
+    for x in nums:
+        for s in range(target, x - 1, -1):   # downwards: each item once
+            dp[s] = dp[s] or dp[s - x]
+    return dp[target]
+
+def change(amount, coins):               # unbounded: count combinations
+    dp = [1] + [0] * amount
+    for c in coins:
+        for s in range(c, amount + 1):       # upwards: reuse allowed
+            dp[s] += dp[s - c]
+    return dp[amount]</pre>
+          <div class="tag-list" data-topic="dp-1"></div>
+        </article>
+
+        <article class="surface pattern-section" id="dp-2">
+          <h3>DP II: strings, intervals, state machines</h3>
+          <p>For two strings, use dp(i, j) over the suffixes a[i:] and b[j:]. Interval DP tries every split point k in (l, r). For a state machine, keep one variable per state and update them all each step.</p>
+<pre class="code">from functools import cache
+def edit_distance(a, b):
+    @cache
+    def dp(i, j):
+        if i == len(a): return len(b) - j
+        if j == len(b): return len(a) - i
+        if a[i] == b[j]: return dp(i + 1, j + 1)
+        return 1 + min(dp(i + 1, j), dp(i, j + 1), dp(i + 1, j + 1))
+    return dp(0, 0)
+
+def max_profit_cooldown(prices):
+    hold, sold, rest = float('-inf'), 0, 0
+    for p in prices:
+        hold, sold, rest = max(hold, rest - p), hold + p, max(rest, sold)
+    return max(sold, rest)</pre>
+          <div class="tag-list" data-topic="dp-2"></div>
+        </article>
+
+        <div class="split">
+          <article class="surface pattern-section" id="oa">
+            <h3>Online assessment playbook</h3>
+            <ol class="steps small">
+              <li><strong>Read every problem first</strong> (5 min), then solve them easiest first.</li>
+              <li><strong>Read the constraints</strong> to pick the target complexity.</li>
+              <li><strong>Bank partial credit:</strong> if you're stuck at 10 minutes, submit brute force, then improve it.</li>
+              <li><strong>Python speed:</strong> read input with <code>sys.stdin</code>, avoid deep recursion, use <code>collections</code>, <code>heapq</code>, <code>bisect</code> and <code>% (10**9 + 7)</code>.</li>
+              <li><strong>Before you submit:</strong> check empty input, a single element, duplicates, negatives, maximum n, and off-by-one bounds.</li>
+            </ol>
+          </article>
+          <article class="surface pattern-section" id="interview">
+            <h3>Live interview script</h3>
+            <ol class="steps small">
+              <li><strong>Clarify (3 min):</strong> restate the problem and ask about size, duplicates, negatives and empty input.</li>
+              <li><strong>Brute force (2 min):</strong> say it with its complexity.</li>
+              <li><strong>Optimise (5–10 min):</strong> name the pattern and why it fits, then agree on the approach before coding.</li>
+              <li><strong>Code (15–20 min):</strong> use clear names and helper functions, and narrate as you go.</li>
+              <li><strong>Test (5 min):</strong> dry-run one normal case and one edge case, then restate time and space.</li>
+            </ol>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hrishikesh S</strong>
+        <div class="muted">Design · Engineering · Research</div>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">All plans</a>
+        <a href="plan.html?days=30">30-day plan</a>
+      </div>
+      <div class="muted">© <span id="year"></span> Hrishikesh S</div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      const toc = document.getElementById('toc');
+      DSA.topics.forEach((t) => {
+        const a = document.createElement('a');
+        a.className = 'chip'; a.href = '#' + t.id; a.textContent = t.name;
+        toc.append(a);
+      });
+      document.querySelectorAll('[data-topic]').forEach((box) => {
+        const t = DSA.topics.find((x) => x.id === box.dataset.topic);
+        if (!t) return;
+        const label = document.createElement('span');
+        label.className = 'small muted'; label.textContent = 'Practice: ';
+        box.append(label);
+        t.problems.forEach(([slug, title, diff]) => {
+          const a = document.createElement('a');
+          a.className = 'tag'; a.href = 'https://leetcode.com/problems/' + slug + '/';
+          a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = title + ' · ' + diff[0];
+          box.append(a);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSA Plan — Hrishikesh S</title>
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="dsa.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="../index.html">Hrishikesh S</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+      <div class="nav-menu">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../courses.html">Courses</a>
+        <a href="../cv.html">CV</a>
+        <a href="../about.html">About</a>
+        <a href="../personal.html">Personal</a>
+        <a href="index.html" class="active">DSA</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="section section-tight">
+      <div class="container">
+        <p class="small"><a href="index.html">← All plans</a></p>
+        <nav class="chip-row" id="plan-switch" aria-label="Plan length"></nav>
+        <div class="section-header" style="margin-bottom:1.5rem">
+          <h2 id="plan-title">Plan</h2>
+          <p class="muted" id="plan-blurb"></p>
+        </div>
+
+        <div class="plan-layout">
+          <aside class="plan-side">
+            <div class="surface" id="plan-summary"></div>
+            <div class="surface">
+              <h3>Schedule</h3>
+              <label class="field">Start date
+                <input class="input" type="date" id="start-date" />
+              </label>
+              <div class="btn-row">
+                <button class="btn btn-sm btn-primary" id="start-today" type="button">Start today</button>
+                <button class="btn btn-sm" id="jump-today" type="button" hidden>Jump to today</button>
+              </div>
+              <p class="small muted" style="margin:0">Set a start date to see calendar dates and to highlight today.</p>
+            </div>
+            <div class="surface">
+              <h3>Patterns in this plan</h3>
+              <div id="topic-progress" class="stack" style="gap:0.7rem"></div>
+            </div>
+            <div class="surface small">
+              <h3>Legend</h3>
+              <div><span class="note note-attempt">Unsolved attempt</span> you tried this before and it wasn't accepted</div>
+              <div><span class="note note-resolve">Re-solve</span> already solved once, redo it from memory</div>
+              <div><span class="flag is-on" style="cursor:default">⚑ Needed help</span> comes back on the next review day</div>
+            </div>
+          </aside>
+
+          <div>
+            <div class="toolbar">
+              <div class="chip-row" style="margin:0" role="group" aria-label="Filter days">
+                <button class="chip is-active" data-filter="all" type="button">All days</button>
+                <button class="chip" data-filter="remaining" type="button">Remaining</button>
+                <button class="chip" data-filter="flagged" type="button">Flagged</button>
+              </div>
+              <a class="small" href="patterns.html">Pattern cheat sheet →</a>
+            </div>
+            <div class="day-list" id="day-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hrishikesh S</strong>
+        <div class="muted">Design · Engineering · Research</div>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">All plans</a>
+        <a href="patterns.html">Patterns</a>
+        <a href="https://leetcode.com/u/HRISHIKESHS/" target="_blank" rel="noopener">LeetCode profile</a>
+      </div>
+      <div class="muted">© <span id="year"></span> Hrishikesh S</div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script src="data.js"></script>
+  <script src="dsa.js"></script>
+  <script>DSAApp.renderPlanPage();</script>
+</body>
+</html>

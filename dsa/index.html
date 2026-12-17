@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hrishikesh S — DSA Practice</title>
+  <meta name="description" content="DSA practice plans (10, 20, 30 and 45 days) built from my LeetCode profile's weak areas." />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="dsa.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="../index.html">Hrishikesh S</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+      <div class="nav-menu">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../courses.html">Courses</a>
+        <a href="../cv.html">CV</a>
+        <a href="../about.html">About</a>
+        <a href="../personal.html">Personal</a>
+        <a href="index.html" class="active" aria-current="page">DSA</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="hero hero-dsa">
+      <div class="container hero-grid">
+        <div>
+          <span class="pill">DSA Practice</span>
+          <h1 class="hero-title">A practice plan built from my own LeetCode gaps.</h1>
+          <p class="hero-sub">I've solved plenty of problems, but most of them are Easy, and graphs, trees, backtracking and stack patterns are thin. Pick a plan length, work one day at a time, and every problem opens on LeetCode.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="plan.html?days=30">Open the 30-day plan</a>
+            <a class="btn" href="patterns.html">Pattern cheat sheet</a>
+          </div>
+        </div>
+        <div class="hero-card">
+          <h3>How each day works</h3>
+          <ol class="steps small">
+            <li><strong>Solve</strong> the day's 3–5 problems. Cap a Medium at 25 minutes and a Hard at 40, then read the editorial.</li>
+            <li><strong>Tick</strong> a problem when it's accepted. <strong>Flag</strong> it if you needed a hint.</li>
+            <li><strong>Review days</strong> bring flagged problems back. <strong>Mock OA days</strong> are 90 minutes for 4 problems.</li>
+          </ol>
+          <p class="small muted" style="margin:0">Progress is saved in this browser only. Use the backup buttons below to move it to another device.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="section-header">
+          <h2>Choose a plan</h2>
+          <p class="muted">Every plan covers the same 12 patterns in the same order, from sliding window to DP. Longer plans add depth: more Mediums, then Hards, re-solves of problems I've already done, and more mock OAs.</p>
+        </div>
+        <div class="plan-grid" id="plan-grid"></div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="section-header">
+          <h2>Where I stand</h2>
+          <p class="muted">From my <a href="https://leetcode.com/u/HRISHIKESHS/" target="_blank" rel="noopener">LeetCode profile</a>, as of 17 Dec 2026.</p>
+        </div>
+        <div class="stat-grid" id="profile-stats"></div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="section-header">
+          <h2>Weak areas, in study order</h2>
+          <p class="muted">Bars show progress across all problems for each pattern, whichever plan you're on.</p>
+        </div>
+        <div class="weak-grid" id="weak-areas"></div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="surface">
+          <h3 style="margin-top:0">Back up progress</h3>
+          <p class="small">Your progress lives in this browser's local storage. Export it to a file to keep a backup or to continue on another device.</p>
+          <div class="btn-row">
+            <button class="btn btn-sm" id="export-progress" type="button">Export progress</button>
+            <label class="btn btn-sm" for="import-progress">Import progress</label>
+            <input type="file" id="import-progress" accept="application/json" hidden />
+            <button class="btn btn-sm" id="reset-progress" type="button">Reset progress</button>
+          </div>
+          <p class="small" id="backup-msg" role="status" hidden></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hrishikesh S</strong>
+        <div class="muted">Design · Engineering · Research</div>
+      </div>
+      <div class="footer-links">
+        <a href="../about.html">About</a>
+        <a href="../projects.html">Projects</a>
+        <a href="patterns.html">Patterns</a>
+      </div>
+      <div class="muted">© <span id="year"></span> Hrishikesh S</div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script src="data.js"></script>
+  <script src="dsa.js"></script>
+  <script>DSAApp.renderHub();</script>
+</body>
+</html>
