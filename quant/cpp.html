@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hrishikesh S — Python to C++ for Quant</title>
+  <meta name="description" content="Quantitative Research preparation roadmap: 30-day, 2-month and 6-month plans covering probability, statistics, stochastic calculus, ML, C++ and interviews." />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dsa/dsa.css" />
+  <link rel="stylesheet" href="roadmap.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="../index.html">Hrishikesh S</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+      <div class="nav-menu">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../courses.html">Courses</a>
+        <a href="../cv.html">CV</a>
+        <a href="../about.html">About</a>
+        <a href="../personal.html">Personal</a>
+        <a href="../dsa/index.html">DSA</a>
+        <a href="index.html" class="active">Quant</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="section section-tight">
+      <div class="container stack">
+        <p class="small" style="margin:0"><a href="index.html">← Roadmap overview</a></p>
+        <div class="section-header" style="margin-bottom:0">
+          <h2>Python → C++ for quant work</h2>
+          <p class="muted">You already think in Python, so learn C++ by translating what you know, then by building quant projects that need C++. This page is the map; the plans schedule it.</p>
+        </div>
+
+        <div class="surface table-wrap">
+          <h3 style="margin-top:0">Translating what you already know</h3>
+          <table class="cheat map-table">
+            <thead><tr><th>Python</th><th>C++ (C++17/20)</th><th>What changes</th></tr></thead>
+            <tbody>
+              <tr><td>list</td><td>std::vector&lt;T&gt;</td><td>One element type, contiguous memory. Call <code>reserve()</code> when you know the size.</td></tr>
+              <tr><td>dict</td><td>std::unordered_map&lt;K, V&gt;</td><td>Hash map. Use <code>std::map</code> when you need keys in sorted order (e.g., order-book price levels).</td></tr>
+              <tr><td>set</td><td>std::unordered_set / std::set</td><td>Same split: hashed vs ordered.</td></tr>
+              <tr><td>collections.deque</td><td>std::deque&lt;T&gt;</td><td>Fast push and pop at both ends.</td></tr>
+              <tr><td>heapq</td><td>std::priority_queue&lt;T&gt;</td><td>A max-heap by default. Pass <code>std::greater&lt;T&gt;</code> for a min-heap.</td></tr>
+              <tr><td>tuple / dataclass</td><td>std::pair, std::tuple, struct</td><td>Structured bindings: <code>auto [a, b] = f();</code></td></tr>
+              <tr><td>str</td><td>std::string, std::string_view</td><td>Pass <code>std::string_view</code> or <code>const std::string&amp;</code> to avoid copies.</td></tr>
+              <tr><td>def f(x):</td><td>double f(const Vec&amp; x)</td><td>Types are explicit. Pass large objects by <code>const&amp;</code> and return by value (moves make this cheap).</td></tr>
+              <tr><td>lambda x: x * 2</td><td>[](double x) { return x * 2; }</td><td>The capture list <code>[&amp;]</code> or <code>[=]</code> says how outside variables are used.</td></tr>
+              <tr><td>sorted(xs, key=…)</td><td>std::sort(v.begin(), v.end(), cmp)</td><td>Sorts in place. Also <code>std::ranges::sort(v)</code> in C++20.</td></tr>
+              <tr><td>sum(xs)</td><td>std::accumulate(v.begin(), v.end(), 0.0)</td><td>Start from <code>0.0</code>, not <code>0</code>, or the sum is done in integers.</td></tr>
+              <tr><td>bisect.bisect_left</td><td>std::lower_bound</td><td>Returns an iterator. Subtract <code>begin()</code> to get the index.</td></tr>
+              <tr><td>numpy.random.normal</td><td>std::mt19937_64 + std::normal_distribution</td><td>Make the engine once and reuse it; seed it explicitly for reproducibility.</td></tr>
+              <tr><td>class with __init__</td><td>class with constructor + RAII</td><td>The destructor frees resources automatically. You rarely write <code>new</code> or <code>delete</code>.</td></tr>
+              <tr><td>Garbage collection</td><td>std::unique_ptr / std::shared_ptr</td><td>Ownership is explicit. Default to <code>unique_ptr</code>.</td></tr>
+              <tr><td>Duck typing</td><td>templates / virtual functions</td><td>Templates resolve at compile time and are fast; virtual functions dispatch at runtime and are flexible.</td></tr>
+              <tr><td>try / except</td><td>try / catch, or return codes</td><td>Performance code often avoids exceptions on the hot path.</td></tr>
+              <tr><td>pip / import</td><td>CMake + headers + libraries</td><td>Learn CMake early. Use <code>FetchContent</code> for GoogleTest and pybind11.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="split">
+          <article class="surface pattern-section">
+            <h3>Same function, both languages</h3>
+            <p class="small">Black–Scholes call price. The C++ version is where you start in Week 3 of the 30-day plan.</p>
+<pre class="code">import math
+def bs_call(S, K, r, sigma, T):
+    d1 = (math.log(S / K) + (r + 0.5 * sigma**2) * T) / (sigma * math.sqrt(T))
+    d2 = d1 - sigma * math.sqrt(T)
+    N = lambda x: 0.5 * math.erfc(-x / math.sqrt(2))
+    return S * N(d1) - K * math.exp(-r * T) * N(d2)</pre>
+<pre class="code">#include &lt;cmath&gt;
+
+double norm_cdf(double x) { return 0.5 * std::erfc(-x / std::sqrt(2.0)); }
+
+double bs_call(double S, double K, double r, double sigma, double T) {
+    const double sqT = std::sqrt(T);
+    const double d1 = (std::log(S / K) + (r + 0.5 * sigma * sigma) * T) / (sigma * sqT);
+    const double d2 = d1 - sigma * sqT;
+    return S * norm_cdf(d1) - K * std::exp(-r * T) * norm_cdf(d2);
+}</pre>
+          </article>
+          <article class="surface pattern-section">
+            <h3>Concepts in the order to learn them</h3>
+            <ol class="steps small">
+              <li><strong>Basics:</strong> types, functions, control flow, headers, compiling from the terminal.</li>
+              <li><strong>References and const:</strong> <code>const T&amp;</code> parameters, pointers vs references.</li>
+              <li><strong>Classes and RAII:</strong> constructors, destructors, member functions, encapsulation.</li>
+              <li><strong>STL:</strong> vector, unordered_map, map, algorithms, iterators, lambdas.</li>
+              <li><strong>Memory:</strong> stack vs heap, unique_ptr, shared_ptr, the rule of 0/3/5.</li>
+              <li><strong>Move semantics:</strong> rvalues, std::move, why returning by value is cheap.</li>
+              <li><strong>Templates:</strong> function and class templates, then C++20 concepts.</li>
+              <li><strong>Polymorphism:</strong> virtual functions, vtables, virtual destructors, templates vs virtual.</li>
+              <li><strong>Tooling:</strong> CMake, GoogleTest, sanitizers (<code>-fsanitize=address,undefined</code>), a profiler.</li>
+              <li><strong>Performance:</strong> cache locality, avoiding allocations, branch prediction, reading compiler output.</li>
+              <li><strong>Concurrency:</strong> threads, mutexes, atomics, false sharing.</li>
+            </ol>
+          </article>
+        </div>
+
+        <div>
+          <div class="section-header" style="margin-bottom:1rem">
+            <h2>Five C++ projects, in order</h2>
+            <p class="muted">Each project is in your GitHub repo with a README, tests and a benchmark. Together they are what you point to when a firm asks about C++.</p>
+          </div>
+          <div class="project-grid">
+            <article class="card"><h3><span class="project-num">1</span> Return statistics tool</h3><p>Read a CSV of prices and compute returns, mean, volatility, Sharpe and max drawdown with a Welford <code>RunningStats</code> class.</p><p class="card-meta">Done when: it matches pandas to 1e-10 and has assert-based tests. Practises: vectors, classes, file I/O.</p></article>
+            <article class="card"><h3><span class="project-num">2</span> Option pricing library</h3><p>Binomial tree (European and American), Black–Scholes with Greeks, implied volatility, and a Monte Carlo engine with antithetic variates.</p><p class="card-meta">Done when: CMake build, GoogleTest suite, prices match scipy, MC standard errors are reported. Practises: templates, polymorphic payoffs, &lt;random&gt;.</p></article>
+            <article class="card"><h3><span class="project-num">3</span> Python bindings</h3><p>Expose the pricing library to Python with pybind11, and benchmark it against a numpy implementation in a notebook.</p><p class="card-meta">Done when: <code>import pricer</code> works from Python and the notebook shows the speed-up. Practises: build systems, ABI boundaries.</p></article>
+            <article class="card"><h3><span class="project-num">4</span> Limit order book</h3><p>Add, cancel and match with price-time priority. Price levels in <code>std::map</code>, a FIFO per level, and an O(1) cancel via an order-id index.</p><p class="card-meta">Done when: tests cover partial fills and cancels, and it processes 10⁶ random orders with a reported throughput. Practises: data-structure design, performance.</p></article>
+            <article class="card"><h3><span class="project-num">5</span> Parallel Monte Carlo</h3><p>Run the MC engine on N threads with independent RNG streams. Measure the speed-up, then remove false sharing and allocations from the hot loop.</p><p class="card-meta">Done when: a speed-up chart from 1 to N threads and a write-up of every optimisation with before/after numbers. Practises: concurrency, profiling.</p></article>
+          </div>
+        </div>
+
+        <div class="split">
+          <article class="surface pattern-section">
+            <h3>C++ interview checklist</h3>
+            <ul class="list small">
+              <li>What is a vtable? What happens without a virtual destructor?</li>
+              <li>The rule of 0/3/5. When does the compiler generate a move constructor?</li>
+              <li>unique_ptr vs shared_ptr. What does a shared_ptr cost? What is weak_ptr for?</li>
+              <li>Pass by value vs const reference vs rvalue reference.</li>
+              <li>How does std::vector grow? When are iterators invalidated?</li>
+              <li>The complexity of map vs unordered_map operations, and when ordered matters.</li>
+              <li>Templates vs virtual functions: the trade-offs.</li>
+              <li>Examples of undefined behaviour: signed overflow, dangling references, data races.</li>
+              <li>What does <code>const</code> mean on a member function? What is <code>mutable</code>?</li>
+              <li>How would you make this loop faster? (Data layout, allocations, branches.)</li>
+            </ul>
+          </article>
+          <article class="surface pattern-section">
+            <h3>C++ resources</h3>
+            <ul class="list small">
+              <li><a href="https://www.learncpp.com" target="_blank" rel="noopener">learncpp.com</a>: free, thorough, the main path for weeks 1–4.</li>
+              <li><a href="https://en.cppreference.com/w/" target="_blank" rel="noopener">cppreference.com</a>: the reference you will keep open.</li>
+              <li>Stroustrup, <em>A Tour of C++</em>: a short tour of modern C++.</li>
+              <li>Meyers, <em>Effective Modern C++</em>: move semantics, smart pointers, lambdas.</li>
+              <li>Joshi, <em>C++ Design Patterns and Derivatives Pricing</em>: C++ written for quant finance.</li>
+              <li><a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines" target="_blank" rel="noopener">C++ Core Guidelines</a> and <a href="https://www.youtube.com/@CppCon" target="_blank" rel="noopener">CppCon "Back to Basics" talks</a>.</li>
+              <li><a href="https://godbolt.org" target="_blank" rel="noopener">Compiler Explorer</a>: see what your code compiles to.</li>
+              <li><a href="https://quantnet.com/cpp/" target="_blank" rel="noopener">QuantNet C++ course</a> (paid, optional): structured and graded, widely taken by MFE applicants.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hrishikesh S</strong>
+        <div class="muted">Design · Engineering · Research</div>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Roadmap</a>
+        <a href="cpp.html">Python → C++</a>
+        <a href="../dsa/index.html">DSA practice</a>
+      </div>
+      <div class="muted">© <span id="year"></span> Hrishikesh S</div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+
+</body>
+</html>

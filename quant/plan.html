@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quant Research Plan — Hrishikesh S</title>
+  <meta name="description" content="Quantitative Research preparation roadmap: 30-day, 2-month and 6-month plans covering probability, statistics, stochastic calculus, ML, C++ and interviews." />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dsa/dsa.css" />
+  <link rel="stylesheet" href="roadmap.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="../index.html">Hrishikesh S</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+      <div class="nav-menu">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../courses.html">Courses</a>
+        <a href="../cv.html">CV</a>
+        <a href="../about.html">About</a>
+        <a href="../personal.html">Personal</a>
+        <a href="../dsa/index.html">DSA</a>
+        <a href="index.html" class="active">Quant</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="section section-tight">
+      <div class="container">
+        <p class="small"><a href="index.html">← Roadmap overview</a></p>
+        <nav class="chip-row" id="plan-switch" aria-label="Plan length"></nav>
+        <div class="section-header" style="margin-bottom:1.5rem">
+          <h2 id="plan-title">Plan</h2>
+          <p class="muted" id="plan-blurb"></p>
+        </div>
+
+        <div class="plan-layout">
+          <aside class="plan-side">
+            <div class="surface" id="plan-summary"></div>
+            <div class="surface">
+              <h3>Schedule</h3>
+              <label class="field">Start date
+                <input class="input" type="date" id="start-date" />
+              </label>
+              <div class="btn-row">
+                <button class="btn btn-sm btn-primary" id="start-today" type="button">Start today</button>
+                <button class="btn btn-sm" id="jump-current" type="button" hidden>Jump to today</button>
+              </div>
+              <p class="small muted" style="margin:0">Set a start date to see calendar dates and highlight where you should be.</p>
+            </div>
+            <div class="surface">
+              <h3>Progress by track</h3>
+              <div id="track-progress" class="stack" style="gap:0.7rem"></div>
+            </div>
+          </aside>
+
+          <div>
+            <div class="surface" style="margin-bottom:1rem">
+              <h3 style="margin:0 0 0.6rem;font-size:0.95rem">Every day, alongside the plan</h3>
+              <div id="routine"></div>
+            </div>
+            <div class="toolbar">
+              <div class="track-filter" id="track-filter" role="group" aria-label="Filter by track"></div>
+              <div class="chip-row" style="margin:0" role="group" aria-label="Filter by status">
+                <button class="chip is-active" data-status="all" type="button">All</button>
+                <button class="chip" data-status="remaining" type="button">Remaining</button>
+              </div>
+            </div>
+            <div class="day-list" id="item-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hrishikesh S</strong>
+        <div class="muted">Design · Engineering · Research</div>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Roadmap</a>
+        <a href="cpp.html">Python → C++</a>
+        <a href="../dsa/index.html">DSA practice</a>
+      </div>
+      <div class="muted">© <span id="year"></span> Hrishikesh S</div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script src="data.js"></script>
+  <script src="roadmap.js"></script>
+  <script>QRApp.renderPlanPage();</script>
+</body>
+</html>

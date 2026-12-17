@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hrishikesh S — Quant Research Roadmap</title>
+  <meta name="description" content="Quantitative Research preparation roadmap: 30-day, 2-month and 6-month plans covering probability, statistics, stochastic calculus, ML, C++ and interviews." />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dsa/dsa.css" />
+  <link rel="stylesheet" href="roadmap.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="../index.html">Hrishikesh S</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+      <div class="nav-menu">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../courses.html">Courses</a>
+        <a href="../cv.html">CV</a>
+        <a href="../about.html">About</a>
+        <a href="../personal.html">Personal</a>
+        <a href="../dsa/index.html">DSA</a>
+        <a href="index.html" class="active">Quant</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="hero hero-dsa">
+      <div class="container hero-grid">
+        <div>
+          <span class="pill">Quant Research Roadmap</span>
+          <h1 class="hero-title">From Python engineer to quant researcher.</h1>
+          <p class="hero-sub">A structured path through the mathematics, statistics, markets knowledge and C++ that Quantitative Research roles expect. Pick a horizon, tick tasks off as you finish them, and build a project portfolio to talk about in interviews.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="plan.html?p=2m">Open the 2-month plan</a>
+            <a class="btn" href="cpp.html">Python → C++ guide</a>
+          </div>
+        </div>
+        <div class="hero-card">
+          <h3>What a QR loop usually tests</h3>
+          <ol class="steps small">
+            <li><strong>Probability and brainteasers</strong>, under time pressure.</li>
+            <li><strong>Statistics and ML judgement</strong>: regression, overfitting, research design.</li>
+            <li><strong>Coding</strong> in Python and often C++, plus data structures and algorithms.</li>
+            <li><strong>A research deep-dive</strong> on a project you have done yourself.</li>
+            <li><strong>Markets intuition</strong>: options, market making, estimation games.</li>
+          </ol>
+          <p class="small muted" style="margin:0">The mix varies by firm: options shops go deeper on stochastic calculus, stat-arb teams on statistics and ML, HFT on C++ and systems.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="section-header">
+          <h2>Choose a horizon</h2>
+          <p class="muted">All three plans cover the same nine tracks. Longer plans go deeper: textbooks instead of crash chapters, a production-quality C++ library instead of a single pricer, and a paper replication instead of a weekend project.</p>
+        </div>
+        <div class="plan-grid" id="plan-grid"></div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="section-header">
+          <h2>The nine tracks</h2>
+          <p class="muted">Every task in every plan belongs to one track. Filter by track on any plan page to see how far along you are in each.</p>
+        </div>
+        <div class="weak-grid" id="track-map"></div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container split">
+        <div class="surface">
+          <h3 style="margin-top:0">Python is the strength; C++ is the gap</h3>
+          <p class="small">Python is how you research: notebooks, pandas, statsmodels, scikit-learn. C++ is how firms run pricing libraries and anything latency-sensitive, and many QR loops include a C++ round. The plans build C++ alongside the maths, not after it:</p>
+          <ul class="list small">
+            <li><strong>Weeks 1–2:</strong> syntax, functions, classes, by porting your own Python code.</li>
+            <li><strong>Weeks 3–4:</strong> STL, templates, RAII, smart pointers, move semantics.</li>
+            <li><strong>Weeks 5–6:</strong> an option-pricing library (binomial, Black–Scholes, Monte Carlo) with CMake and tests.</li>
+            <li><strong>Later:</strong> a limit order book, performance work, threads, and pybind11 to call C++ from Python.</li>
+          </ul>
+          <a class="btn btn-sm" href="cpp.html">See the Python → C++ guide</a>
+        </div>
+        <div class="surface">
+          <h3 style="margin-top:0">Daily routine (every plan)</h3>
+          <ul class="list small">
+            <li>10 minutes of <a href="https://arithmetic.zetamac.com" target="_blank" rel="noopener">mental math</a>, with your score logged.</li>
+            <li>2 probability puzzles before any hint.</li>
+            <li>1 problem from the <a href="../dsa/index.html">DSA plans</a>; once a week, re-solve one in C++.</li>
+            <li>30+ minutes of writing C++.</li>
+          </ul>
+          <p class="small muted">Run the DSA plan alongside this one: coding rounds are part of almost every QR process.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="section-header">
+          <h2>Resource library</h2>
+          <p class="muted">Free resources link out. Books are named so you can find a copy, often in a university library.</p>
+        </div>
+        <div class="lib-grid" id="library"></div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="surface">
+          <h3 style="margin-top:0">Back up progress</h3>
+          <p class="small">Progress is saved in this browser only, separately from the DSA plans. Export it to keep a copy or to move it to another device.</p>
+          <div class="btn-row">
+            <button class="btn btn-sm" id="export-progress" type="button">Export progress</button>
+            <label class="btn btn-sm" for="import-progress">Import progress</label>
+            <input type="file" id="import-progress" accept="application/json" hidden />
+            <button class="btn btn-sm" id="reset-progress" type="button">Reset progress</button>
+          </div>
+          <p class="small" id="backup-msg" role="status" hidden></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hrishikesh S</strong>
+        <div class="muted">Design · Engineering · Research</div>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Roadmap</a>
+        <a href="cpp.html">Python → C++</a>
+        <a href="../dsa/index.html">DSA practice</a>
+      </div>
+      <div class="muted">© <span id="year"></span> Hrishikesh S</div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script src="data.js"></script>
+  <script src="roadmap.js"></script>
+  <script>QRApp.renderHub();</script>
+</body>
+</html>
