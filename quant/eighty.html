@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>80 in 8 Simulator — Hrishikesh S</title>
+  <meta name="description" content="Practice simulator for the 80-question, 8-minute mental arithmetic test used in trading online assessments, with negative marking and a saved session history." />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dsa/dsa.css" />
+  <link rel="stylesheet" href="roadmap.css" />
+  <link rel="stylesheet" href="drill.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="../index.html">Hrishikesh S</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+      <div class="nav-menu">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../courses.html">Courses</a>
+        <a href="../cv.html">CV</a>
+        <a href="../about.html">About</a>
+        <a href="../personal.html">Personal</a>
+        <a href="../dsa/index.html">DSA</a>
+        <a href="index.html" class="active">Quant</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="section section-tight">
+      <div class="container">
+        <p class="small"><a href="index.html">← Roadmap overview</a> · <a href="arithmetic.html">Speed arithmetic →</a></p>
+        <div class="section-header" style="margin-bottom:1.25rem">
+          <h2>80 in 8 simulator</h2>
+          <p class="muted">A practice version of the Optiver 80 in 8 numerical test: 80 mental-arithmetic questions in 8 minutes, multiple choice, no calculator, with points taken off for wrong answers. Integers, decimals, fractions, percentages and missing-number equations are mixed together, as candidates describe the real test.</p>
+        </div>
+
+        <div id="setup">
+          <div class="setup-grid">
+            <div class="surface">
+              <h3>Mode</h3>
+              <div class="opt-group" id="mode-chips"></div>
+              <p class="hint" id="mode-desc"></p>
+              <div id="practice-opts"></div>
+            </div>
+            <div class="surface">
+              <h3>Scoring rules</h3>
+              <p class="opt-label">Wrong answer</p>
+              <div class="opt-group" id="pen-chips"></div>
+              <p class="opt-label">Skipping</p>
+              <div class="opt-group" id="skip-chips"></div>
+              <p class="hint">Correct = +1. A question you never reach scores 0. The defaults (−1 per wrong answer, skips score 0) are the rules candidates report most often.</p>
+            </div>
+            <div class="surface">
+              <h3>How it runs</h3>
+              <ul class="list small" style="margin:0">
+                <li>Answer with <kbd>1</kbd>–<kbd>4</kbd> or a click. The next question loads at once.</li>
+                <li>No going back, and no score is shown until the end.</li>
+                <li id="skip-help"><kbd>S</kbd> skips, when skipping is on.</li>
+                <li>Pace: 6 seconds per question. Skip anything that needs more than about 10.</li>
+                <li><kbd>Esc</kbd> twice abandons the run without saving.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:1rem; align-items:center">
+            <button class="btn btn-primary" id="start-btn" type="button">Start</button>
+            <span class="small muted" id="setup-summary"></span>
+          </div>
+          <div class="callout" style="margin-top:1rem">
+            <p><strong>About the scoring.</strong> Optiver does not publish the rules or a pass mark for this test. This simulator uses the format candidates report most often: four options, +1 for a correct answer, −1 for a wrong one and 0 for a skip. Some reports describe −2 per wrong answer or no skipping, so both are options above.</p>
+            <p>Candidate-reported, unofficial benchmarks for a net score: around 55 is often quoted as a pass line, and 70 or more as competitive.</p>
+          </div>
+        </div>
+
+        <div class="arena" id="arena" hidden>
+          <div class="arena-bar">
+            <span>Question <strong id="q-num">1</strong> / <span id="q-total">80</span></span>
+            <span>Time left <strong id="time-left">8:00</strong></span>
+          </div>
+          <div class="qprogress"><div id="q-bar" style="width:0%"></div></div>
+          <div class="arena-body">
+            <div class="problem" id="problem" aria-live="polite"></div>
+            <div class="choices" id="choices"></div>
+            <button class="btn btn-sm" id="skip-btn" type="button">Skip <kbd>S</kbd></button>
+          </div>
+          <div class="arena-foot">
+            <span id="arena-label"></span>
+            <span id="quit-hint"><kbd>Esc</kbd> twice quits without saving · <button class="linkish" id="quit-btn" type="button">Quit</button></span>
+          </div>
+        </div>
+
+        <div class="arena" id="result" hidden></div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="section-header">
+          <h2>Your attempts</h2>
+          <p class="muted">Every finished attempt is saved with its full question list, so you can reopen the review later.</p>
+        </div>
+        <div class="filter-row">
+          <label class="small" for="hist-filter">Show</label>
+          <select id="hist-filter"></select>
+        </div>
+        <div class="stat-grid" id="hist-stats"></div>
+        <div class="surface" style="margin-top:1rem">
+          <h3 style="margin-top:0" id="chart-title">Net score by attempt</h3>
+          <div id="hist-chart"></div>
+        </div>
+        <div class="surface" style="margin-top:1rem">
+          <div class="table-wrap" id="hist-table"></div>
+        </div>
+        <div class="surface" style="margin-top:1rem">
+          <h3 style="margin-top:0">Back up attempts</h3>
+          <p class="small">Attempts are stored in this browser only. Export them to keep a copy or move them to another device; import merges without duplicating.</p>
+          <div class="btn-row">
+            <button class="btn btn-sm" id="export-json" type="button">Export JSON</button>
+            <button class="btn btn-sm" id="export-csv" type="button">Export CSV</button>
+            <label class="btn btn-sm" for="import-json">Import JSON</label>
+            <input type="file" id="import-json" accept="application/json" hidden />
+            <button class="btn btn-sm" id="clear-all" type="button">Delete all attempts</button>
+          </div>
+          <p class="small" id="backup-msg" role="status" hidden></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hrishikesh S</strong>
+        <div class="muted">Design · Engineering · Research</div>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Roadmap</a>
+        <a href="arithmetic.html">Speed arithmetic</a>
+        <a href="cpp.html">Python → C++</a>
+      </div>
+      <div class="muted">© <span id="year"></span> Hrishikesh S</div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script src="drill.js"></script>
+  <script src="eighty-questions.js"></script>
+  <script src="eighty.js"></script>
+</body>
+</html>

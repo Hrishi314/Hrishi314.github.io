@@ -57,6 +57,7 @@
     const r = Q.resources[key];
     if (!r) return null;
     const label = r.short || r.title;
+    if (r.local) return h('a', { class: `res res-${r.kind}`, href: r.url, title: r.title }, label, ' →');
     return r.url
       ? h('a', { class: `res res-${r.kind}`, href: r.url, target: '_blank', rel: 'noopener', title: r.title }, label, ' ↗')
       : h('span', { class: `res res-${r.kind}`, title: r.title }, label);
@@ -104,7 +105,7 @@
       return h('div', { class: 'surface lib-group' },
         h('h3', {}, t.name),
         h('ul', { class: 'lib-list' }, rs.map((r) => h('li', {},
-          r.url ? h('a', { href: r.url, target: '_blank', rel: 'noopener' }, r.title, ' ↗') : h('span', {}, r.title),
+          r.local ? h('a', { href: r.url }, r.title, ' →') : r.url ? h('a', { href: r.url, target: '_blank', rel: 'noopener' }, r.title, ' ↗') : h('span', {}, r.title),
           ' ', h('span', { class: `kind kind-${r.kind}` }, r.kind === 'free' ? 'Free' : r.kind === 'paid' ? 'Paid' : 'Book')))));
     }));
 

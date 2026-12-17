@@ -26,6 +26,8 @@
     quantguide: { title: 'QuantGuide question bank', url: 'https://www.quantguide.io', kind: 'free', track: 'intv' },
     openquant: { title: 'OpenQuant interview questions', url: 'https://openquant.co', kind: 'free', track: 'intv' },
     jsp: { title: 'Jane Street monthly puzzles', url: 'https://www.janestreet.com/puzzles/', kind: 'free', track: 'prob' },
+    speed: { title: 'Speed arithmetic drill on this site (saves every session)', url: 'arithmetic.html', kind: 'free', track: 'intv', local: true },
+    eighty: { title: '80 in 8 simulator on this site (negative marking, saved attempts)', url: 'eighty.html', kind: 'free', track: 'intv', local: true },
     zetamac: { title: 'Zetamac arithmetic drill', url: 'https://arithmetic.zetamac.com', kind: 'free', track: 'intv' },
     joshiq: { title: 'Joshi, Denson & Downes, Quant Job Interview Questions and Answers', kind: 'book', track: 'intv' },
 
@@ -72,7 +74,7 @@
   // Short labels shown on task chips
   const shorts = {
     blitz: 'Blitzstein & Hwang', green: 'Green Book', heard: 'Heard on the Street', fifty: 'Fifty Challenging Problems',
-    brainstellar: 'Brainstellar', quantguide: 'QuantGuide', openquant: 'OpenQuant', jsp: 'Jane Street puzzles', zetamac: 'Zetamac',
+    brainstellar: 'Brainstellar', quantguide: 'QuantGuide', openquant: 'OpenQuant', jsp: 'Jane Street puzzles', zetamac: 'Zetamac', speed: 'Speed arithmetic', eighty: '80 in 8',
     joshiq: 'Quant Job Interview Q&A', islp: 'ISLP', esl: 'ESL', tsay: 'Tsay', mit1806: 'MIT 18.06', boyd: 'Boyd (Convex Opt.)',
     mit18s096: 'MIT 18.S096', shreve1: 'Shreve I', shreve2: 'Shreve II', hull: 'Hull', natenberg: 'Natenberg',
     lopez: 'López de Prado', kgOptVol: 'Kaggle: Optiver Volatility', kgOptClose: 'Kaggle: Optiver Close', kgJane: 'Kaggle: Jane Street',
@@ -84,7 +86,8 @@
   Object.entries(shorts).forEach(([k, v]) => { if (resources[k]) resources[k].short = v; });
 
   const routine = [
-    ['intv', '10 minutes of mental arithmetic. Log your score and aim to raise it every week.', ['zetamac']],
+    ['intv', '10 minutes of mental arithmetic. Every session is saved, so aim to raise your weekly average.', ['speed']],
+    ['intv', 'Once a week: one full 80 in 8 attempt, then review every wrong or skipped question.', ['eighty']],
     ['prob', '2 probability puzzles before looking at any hint. Write the answer as a number, not just an idea.', ['brainstellar', 'quantguide']],
     ['intv', '1 problem from your DSA plan, solved in Python, then once a week re-solved in C++.', []],
     ['cpp', '30+ minutes of C++. Typing code matters more than reading about it.', ['learncpp']],
@@ -93,7 +96,7 @@
   /* ---------------- 30-day plan (day by day, ~4 h/day) ---------------- */
   const d30 = [
     { title: 'Baseline and setup', phase: 0, tasks: [
-      ['intv', 'Take 3 Zetamac runs on default settings and record the average as your baseline.', ['zetamac']],
+      ['intv', 'Take 3 speed-arithmetic runs at Standard, 2 min, and one 80 in 8 attempt. These are your baselines.', ['speed', 'eighty']],
       ['prob', 'Do 10 Green Book chapter 2 brainteasers untimed. Note which ones you could not start.', ['green']],
       ['cpp', 'Install a C++20 toolchain (clang++ or g++), CMake and an editor. Build and run hello-world from the terminal.', ['learncpp', 'cmake']],
       ['py', 'Create a public "quant-research" GitHub repo with a Python env (numpy, pandas, scipy, statsmodels, scikit-learn, matplotlib).', []],
@@ -162,7 +165,7 @@
     { title: 'Week 2 review and memory model', phase: 1, tasks: [
       ['intv', 'Interview set: 20 stats and regression questions, answered out loud and recorded. Re-record the 5 weakest.', ['joshiq', 'openquant']],
       ['cpp', 'Stack vs heap, new and delete, RAII, std::unique_ptr and std::shared_ptr. Rewrite a raw-pointer class with RAII.', ['learncpp', 'coreguide']],
-      ['intv', 'Retake Zetamac and log the change from Day 1.', ['zetamac']],
+      ['intv', 'Retake speed arithmetic and the 80 in 8, and compare with Day 1 in the history charts.', ['speed', 'eighty']],
     ] },
 
     { title: 'Options and no-arbitrage', phase: 2, tasks: [
@@ -235,7 +238,7 @@
       ['intv', '45-minute coding round: one Medium in Python, one in C++, narrated.', []],
     ] },
     { title: 'Retrospective and next steps', phase: 3, tasks: [
-      ['intv', 'Retake Zetamac and the Day 1 brainteasers. Compare with your baseline.', ['zetamac']],
+      ['intv', 'Retake speed arithmetic, the 80 in 8 and the Day 1 brainteasers. Compare with your baselines.', ['speed', 'eighty']],
       ['intv', 'Add two resume bullets (the research project and the C++ pricing library), each with a number in it.', []],
       ['intv', 'List your 3 weakest tracks and continue from the matching weeks of the 2-month plan.', []],
     ] },
@@ -247,7 +250,7 @@
       ['prob', 'Blitzstein ch. 1–4: counting, conditional probability, Bayes, random variables, expectation.', ['blitz']],
       ['prob', '40 Green Book problems (ch. 2 and 4), timed, with every miss logged.', ['green']],
       ['cpp', 'Toolchain + learncpp ch. 0–8 (basics, functions, control flow). Port 5 small Python scripts to C++.', ['learncpp']],
-      ['intv', 'Start the DSA plan in parallel (one problem a day) and record a Zetamac baseline.', ['zetamac']],
+      ['intv', 'Start the DSA plan in parallel (one problem a day) and record speed-arithmetic and 80 in 8 baselines.', ['speed', 'eighty']],
       ['py', 'Set up the quant-research repo and notebook environment.', []],
     ] },
     { title: 'Probability II + C++ classes and memory', phase: 0, tasks: [
@@ -294,7 +297,7 @@
       ['cpp', 'C++ interview prep: vtables, virtual destructors, smart pointers, UB, iterator invalidation, STL complexity.', ['meyers', 'cppref']],
       ['intv', 'Market-making games, Fermi estimates, betting and Kelly. Practise with a partner.', ['heard']],
       ['intv', 'Resume with quantified project bullets; a 2-minute and a 10-minute project pitch; behavioural stories.', []],
-      ['intv', 'Retake the Week 1 timed set and Zetamac, and compare with your baseline.', ['zetamac']],
+      ['intv', 'Retake the Week 1 timed set, speed arithmetic and the 80 in 8, and compare with your baselines.', ['speed', 'eighty']],
     ] },
   ];
 
@@ -305,7 +308,7 @@
       ['prob', 'Blitzstein ch. 1–2 with exercises. Stat 110 lectures 1–6.', ['blitz']],
       ['cpp', 'Toolchain, learncpp ch. 0–4.', ['learncpp']],
       ['math', 'Calculus refresh: Taylor series, multivariable chain rule, Lagrange multipliers.', []],
-      ['intv', 'Zetamac baseline and the daily routine begin. Start the DSA 45-day plan in parallel.', ['zetamac']],
+      ['intv', 'Speed-arithmetic and 80 in 8 baselines; the daily routine begins. Start the DSA 45-day plan in parallel.', ['speed', 'eighty']],
     ] },
     { title: 'Probability: random variables', phase: 0, tasks: [
       ['prob', 'Blitzstein ch. 3–5 with exercises: discrete and continuous random variables, expectation, indicators.', ['blitz']],
@@ -421,7 +424,7 @@
     { title: 'Probability and brainteaser intensive', phase: 5, tasks: [
       ['prob', '100 mixed probability and brainteaser questions over the week, timed. Track your accuracy by topic.', ['quantguide', 'brainstellar', 'heard']],
       ['prob', 'Solve and write up one Jane Street puzzle.', ['jsp']],
-      ['intv', 'Mental math: aim for a clear improvement over your Month 1 Zetamac baseline.', ['zetamac']],
+      ['intv', 'Mental math: aim for 70+ net on the 80 in 8 and a clear rise over your Month 1 speed-arithmetic baseline.', ['speed', 'eighty']],
     ] },
     { title: 'Stats, ML and research deep-dive', phase: 5, tasks: [
       ['intv', '40 stats and ML interview questions, answered out loud and recorded.', ['joshiq', 'openquant']],

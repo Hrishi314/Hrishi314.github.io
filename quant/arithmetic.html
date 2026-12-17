@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Speed Arithmetic — Hrishikesh S</title>
+  <meta name="description" content="Timed mental-arithmetic drill with selectable difficulty and a saved history of every session." />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dsa/dsa.css" />
+  <link rel="stylesheet" href="roadmap.css" />
+  <link rel="stylesheet" href="drill.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="../index.html">Hrishikesh S</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+      <div class="nav-menu">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../courses.html">Courses</a>
+        <a href="../cv.html">CV</a>
+        <a href="../about.html">About</a>
+        <a href="../personal.html">Personal</a>
+        <a href="../dsa/index.html">DSA</a>
+        <a href="index.html" class="active">Quant</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="section section-tight">
+      <div class="container">
+        <p class="small"><a href="index.html">← Roadmap overview</a> · <a href="eighty.html">80 in 8 simulator →</a></p>
+        <div class="section-header" style="margin-bottom:1.25rem">
+          <h2>Speed arithmetic</h2>
+          <p class="muted">Solve as many problems as you can before the clock runs out. Type the answer: a correct answer moves straight to the next problem, with no Enter needed. Every finished session is saved in this browser so you can watch your score climb.</p>
+        </div>
+
+        <!-- setup -->
+        <div id="setup">
+          <div class="setup-grid">
+            <div class="surface">
+              <h3>Difficulty</h3>
+              <div class="opt-group" id="preset-chips"></div>
+              <p class="hint" id="preset-desc"></p>
+              <p class="opt-label">Duration</p>
+              <div class="opt-group" id="duration-chips"></div>
+            </div>
+            <div class="surface">
+              <h3>Operations and ranges</h3>
+              <div id="op-rows"></div>
+              <p class="hint">Subtraction is addition in reverse, and division is multiplication in reverse, so every answer is a whole number. Editing a range switches to Custom.</p>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:1rem; align-items:center">
+            <button class="btn btn-primary" id="start-btn" type="button">Start</button>
+            <span class="small muted" id="setup-summary"></span>
+          </div>
+        </div>
+
+        <!-- play -->
+        <div class="arena" id="arena" hidden>
+          <div class="arena-bar">
+            <span>Time left <strong id="time-left">2:00</strong></span>
+            <span>Score <strong id="score">0</strong></span>
+          </div>
+          <div class="arena-body">
+            <div class="problem" id="problem" aria-live="polite"></div>
+            <input class="answer-input" id="answer" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Your answer" />
+          </div>
+          <div class="arena-foot">
+            <span id="arena-label"></span>
+            <span><kbd>Esc</kbd> quits without saving · <button class="linkish" id="quit-btn" type="button">Quit</button></span>
+          </div>
+        </div>
+
+        <!-- result -->
+        <div class="arena" id="result" hidden></div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="section-header">
+          <h2>Your sessions</h2>
+          <p class="muted">Scores are only comparable at the same settings, so pick a setting to see its trend. "All settings" plots problems solved per minute instead.</p>
+        </div>
+        <div class="filter-row">
+          <label class="small" for="hist-filter">Settings</label>
+          <select id="hist-filter"></select>
+        </div>
+        <div class="stat-grid" id="hist-stats"></div>
+        <div class="surface" style="margin-top:1rem">
+          <h3 style="margin-top:0" id="chart-title">Score by session</h3>
+          <div id="hist-chart"></div>
+        </div>
+        <div class="surface" style="margin-top:1rem">
+          <div class="table-wrap" id="hist-table"></div>
+        </div>
+        <div class="surface" style="margin-top:1rem">
+          <h3 style="margin-top:0">Back up sessions</h3>
+          <p class="small">Sessions are stored in this browser only. Export them to keep a copy or move them to another device; import merges without duplicating.</p>
+          <div class="btn-row">
+            <button class="btn btn-sm" id="export-json" type="button">Export JSON</button>
+            <button class="btn btn-sm" id="export-csv" type="button">Export CSV</button>
+            <label class="btn btn-sm" for="import-json">Import JSON</label>
+            <input type="file" id="import-json" accept="application/json" hidden />
+            <button class="btn btn-sm" id="clear-all" type="button">Delete all sessions</button>
+          </div>
+          <p class="small" id="backup-msg" role="status" hidden></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hrishikesh S</strong>
+        <div class="muted">Design · Engineering · Research</div>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Roadmap</a>
+        <a href="eighty.html">80 in 8</a>
+        <a href="cpp.html">Python → C++</a>
+      </div>
+      <div class="muted">© <span id="year"></span> Hrishikesh S</div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script src="drill.js"></script>
+  <script src="arith.js"></script>
+</body>
+</html>

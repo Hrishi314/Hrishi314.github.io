@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../style.css" />
   <link rel="stylesheet" href="../dsa/dsa.css" />
   <link rel="stylesheet" href="roadmap.css" />
+  <link rel="stylesheet" href="drill.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -59,6 +60,27 @@
     <section class="section section-tight">
       <div class="container">
         <div class="section-header">
+          <h2>Practice tools</h2>
+          <p class="muted">Trading and QR online assessments open with timed mental arithmetic. Both tools save every session in this browser and chart your progress.</p>
+        </div>
+        <div class="tool-grid">
+          <div class="card tool-card">
+            <h3>Speed arithmetic</h3>
+            <p class="muted small">Two-minute (or 30 s to 10 min) sprints of +, −, ×, ÷. Choose Easy, Standard, Hard, Expert or your own ranges. A correct answer moves you on at once, with per-operation timing and your slowest problems after each run.</p>
+            <div class="btn-row"><a class="btn btn-primary btn-sm" href="arithmetic.html">Start a sprint</a></div>
+          </div>
+          <div class="card tool-card">
+            <h3>80 in 8 simulator</h3>
+            <p class="muted small">The Optiver-style numerical test: 80 multiple-choice questions in 8 minutes across integers, decimals, fractions, percentages and missing numbers. +1 / −1 scoring with skips, pace checks and a full review of every miss.</p>
+            <div class="btn-row"><a class="btn btn-primary btn-sm" href="eighty.html">Take the test</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="section-header">
           <h2>Choose a horizon</h2>
           <p class="muted">All three plans cover the same nine tracks. Longer plans go deeper: textbooks instead of crash chapters, a production-quality C++ library instead of a single pricer, and a paper replication instead of a weekend project.</p>
         </div>
@@ -92,7 +114,8 @@
         <div class="surface">
           <h3 style="margin-top:0">Daily routine (every plan)</h3>
           <ul class="list small">
-            <li>10 minutes of <a href="https://arithmetic.zetamac.com" target="_blank" rel="noopener">mental math</a>, with your score logged.</li>
+            <li>10 minutes of <a href="arithmetic.html">speed arithmetic</a>; every session is saved.</li>
+            <li>Once a week, a full <a href="eighty.html">80 in 8</a> attempt.</li>
             <li>2 probability puzzles before any hint.</li>
             <li>1 problem from the <a href="../dsa/index.html">DSA plans</a>; once a week, re-solve one in C++.</li>
             <li>30+ minutes of writing C++.</li>
@@ -138,6 +161,8 @@
       <div class="footer-links">
         <a href="index.html">Roadmap</a>
         <a href="cpp.html">Python → C++</a>
+        <a href="arithmetic.html">Speed arithmetic</a>
+        <a href="eighty.html">80 in 8</a>
         <a href="../dsa/index.html">DSA practice</a>
       </div>
       <div class="muted">© <span id="year"></span> Hrishikesh S</div>
