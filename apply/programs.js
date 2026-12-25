@@ -1,0 +1,225 @@
+/* Program explorer: filterable table of every QuantNet program, a detail view with history charts, and a compare view. */
+(function () {
+  'use strict';
+  const A = window.AP, { h, QN, WB, money, pct, fix, int, isNum } = A;
+  const C = window.ApplyCalc;
+  A.subnav('programs.html');
+  document.querySelectorAll('.qn-date').forEach((e) => (e.textContent = (QN.meta.scraped || '').slice(0, 10)));
+
+  const REGIONS = ['United States', 'UK & Europe', 'Canada', 'Asia & Australia', 'Rest of World'];
+  const state = { q: '', regions: new Set(), ranked: false, outcomes: false, compare: [], sel: null };
+  const P = QN.programs;
+
+  // links from QuantNet id to workbook rows
+  const wbBy = {};
+  for (const [g, rows] of Object.entries({ ranked: WB.ranked, roi: WB.roi, master: WB.master })) rows.forEach((r) => { if (r.qn != null) (wbBy[r.qn] = wbBy[r.qn] || {})[g] = r; });
+
+  // derived per-program figures
+  const sTU = (p) => { const s = A.salaryUSD(p), t = A.tuitionUSD(p); return isNum(s) && isNum(t) && t > 0 ? s / t : null; };
+  const appsGrowth = (p) => { const g = A.growth((QN.history[p.id] || {}).apps, 5); return g ? g.cagr : null; };
+  const rankLabel = (p) => (p.rank ? `${p.rankType && /UK/.test(p.rankType) ? 'UK' : 'US'} #${p.rank}` : '');
+  // [year, % share] for the latest year both series report
+  const latestShare = (a, b) => { if (!a || !b) return null; for (let i = a.length - 1; i >= 0; i--) { const o = b.find((x) => x[0] === a[i][0]); if (o && a[i][1] + o[1] > 0) return [a[i][0], (100 * a[i][1]) / (a[i][1] + o[1])]; } return null; };
+
+  /* ---------- filters ---------- */
+  const rc = document.getElementById('region-chips');
+  function drawChips() {
+    rc.replaceChildren(...REGIONS.map((r) => {
+      const n = P.filter((p) => p.region === r).length;
+      return h('button', { type: 'button', class: 'chip' + (state.regions.has(r) ? ' is-active' : ''), 'aria-pressed': String(state.regions.has(r)),
+        onclick: () => { state.regions.has(r) ? state.regions.delete(r) : state.regions.add(r); drawChips(); drawTable(); } }, [h('span', { class: 'reg ' + A.regionCls(r) }), `${r} (${n})`]);
+    }));
+  }
+  document.getElementById('q').addEventListener('input', (e) => { state.q = e.target.value.trim().toLowerCase(); drawTable(); });
+  document.getElementById('only-ranked').addEventListener('change', (e) => { state.ranked = e.target.checked; drawTable(); });
+  document.getElementById('only-outcomes').addEventListener('change', (e) => { state.outcomes = e.target.checked; drawTable(); });
+
+  const filtered = () => P.filter((p) =>
+    (!state.regions.size || state.regions.has(p.region)) && (!state.ranked || p.rank) && (!state.outcomes || isNum(p.base)) &&
+    (!state.q || (p.school + ' ' + p.program).toLowerCase().includes(state.q)));
+
+  /* ---------- table ---------- */
+  let tbl = null;
+  const cols = [
+    { label: '', sortable: false, get: (p) => p.id, fmt: (id) => h('input', { type: 'checkbox', 'aria-label': 'Compare', checked: state.compare.includes(id),
+      onclick: (e) => { e.stopPropagation(); toggleCompare(id); } }) },
+    { label: 'Program', cls: 'col-prog', get: (p) => p.school, fmt: (v, p) => h('span', null, [h('span', { class: 'reg ' + A.regionCls(p.region) }), h('strong', null, p.school), h('span', { class: 'sub' }, p.program)]) },
+    { label: 'Rank', num: true, title: 'QuantNet 2026 ranking (US or UK list)', get: (p) => p.rank, sortGet: (p) => (p.rank ? p.rank + (/UK/.test(p.rankType || '') ? 1000 : 0) : null), fmt: (v, p) => rankLabel(p) },
+    { label: 'Accept', num: true, title: 'Official acceptance rate, latest year', get: (p) => p.accept, fmt: (v) => pct(v, 1) },
+    { label: 'Class', num: true, get: (p) => p.classSize, fmt: int },
+    { label: 'Emp. 3 mo', num: true, title: 'Employed 3 months after graduation', get: (p) => p.emp3, fmt: (v) => pct(v) },
+    { label: 'Base salary', num: true, get: (p) => A.salaryUSD(p) || p.base, fmt: (v, p) => money(p.base, p.salaryCur, true) },
+    { label: 'Tuition', num: true, get: (p) => A.tuitionUSD(p) || p.tuition, fmt: (v, p) => money(p.tuition, p.tuitionCur, true) },
+    { label: 'Salary ÷ tuition', num: true, title: 'First-year base salary divided by program tuition (USD)', get: sTU, fmt: (v) => (isNum(v) ? v.toFixed(2) + '×' : '') },
+    { label: 'Apps growth', num: true, title: 'Annual growth in applications over the last 5 reported years', get: appsGrowth, fmt: (v) => (isNum(v) ? (v > 0 ? '+' : '') + v.toFixed(0) + '%/yr' : '') },
+    { label: 'Tracker admit', num: true, title: 'Accepted ÷ (accepted + rejected) on the QuantNet tracker; n = decisions', get: (p) => (A.trackerRate(p) || {}).rate,
+      fmt: (v, p) => { const t = A.trackerRate(p); return t ? h('span', null, [pct(t.rate), h('span', { class: 'sub' }, 'n=' + t.n)]) : ''; } },
+    { label: 'Rating', num: true, get: (p) => p.rating, fmt: (v, p) => (isNum(v) ? h('span', null, [v.toFixed(2), h('span', { class: 'sub' }, (p.reviews || 0) + ' reviews')]) : '') },
+  ];
+  function drawTable() {
+    const rows = filtered();
+    document.getElementById('count').textContent = `${rows.length} of ${P.length} programs`;
+    const opts = { sort: [2, 1], rowAttrs: (p) => ({ class: 'is-click' + (state.sel === p.id ? ' is-sel' : ''), onclick: () => select(p.id, true) }), empty: 'No programs match these filters.' };
+    if (!tbl) tbl = A.table(document.getElementById('prog-table'), cols, rows, opts);
+    else tbl.redraw(rows);
+  }
+
+  /* ---------- detail ---------- */
+  function select(id, scroll) {
+    state.sel = id;
+    history.replaceState(null, '', '#p=' + id);
+    drawTable();
+    drawDetail(scroll);
+  }
+  function kv(items) { return h('div', { class: 'kv' }, items.filter((x) => x && x[1] != null && x[1] !== '—' && x[1] !== '').map(([label, val, sub]) => h('div', null, [h('b', null, val), h('span', null, label + (sub ? ' · ' + sub : ''))]))); }
+
+  function drawDetail(scroll) {
+    const el = document.getElementById('detail');
+    const p = A.byId.get(state.sel);
+    if (!p) { el.hidden = true; return; }
+    const hist = QN.history[p.id] || {};
+    const t = p.tracker || {};
+    const tr = A.trackerRate(p);
+    const g = A.growth(hist.apps, 5);
+    const w = wbBy[p.id] || {};
+    const plan = A.store.plan();
+    const inTracker = A.store.apps().some((a) => a.programId === p.id);
+    const peers = P.filter((q) => isNum(q.accept));
+    const selRank = isNum(p.accept) ? peers.filter((q) => q.accept < p.accept).length + 1 : null;
+
+    const kids = [
+      h('div', { class: 'detail-head' }, [
+        h('div', null, [
+          h('div', { class: 'small muted' }, [h('span', { class: 'reg ' + A.regionCls(p.region) }), p.region, p.rank ? ` · ${rankLabel(p)} (${p.rankEdition || ''})` : '']),
+          h('h3', null, p.school), h('div', { class: 'muted' }, p.program),
+          p.tagline ? h('p', { class: 'small', style: 'margin:0.4rem 0 0' }, p.tagline) : null,
+        ]),
+        h('div', { class: 'btn-row' }, [
+          p.web ? h('a', { class: 'btn btn-sm', href: p.web, target: '_blank', rel: 'noopener' }, 'Program site ↗') : null,
+          p.url ? h('a', { class: 'btn btn-sm', href: p.url, target: '_blank', rel: 'noopener' }, 'QuantNet ↗') : null,
+          h('button', { class: 'btn btn-sm', type: 'button', onclick: () => toggleCompare(p.id) }, state.compare.includes(p.id) ? 'Remove from compare' : 'Compare'),
+          inTracker ? h('a', { class: 'btn btn-sm', href: 'index.html' }, 'In my tracker →')
+            : h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => { A.store.upsert({ id: A.store.newId('app'), kind: 'app', programId: p.id, school: p.school, program: p.program, status: 'Researching' }); drawDetail(); } }, 'Add to my tracker'),
+        ]),
+      ]),
+      h('h4', { class: 'opt-label' }, 'Admissions'),
+      kv([
+        ['Acceptance rate', pct(p.accept, 1), p.admYear], ['Yield', pct(p.yield, 1), p.admYear], ['Applications', int(p.apps), p.appsYear],
+        ['Incoming class', int(p.classSize)], ['Women', pct((latestShare(hist.women, hist.men) || [])[1]), (latestShare(hist.women, hist.men) || [])[0]],
+        ['International', pct((latestShare(hist.intl, hist.residents) || [])[1]), (latestShare(hist.intl, hist.residents) || [])[0]],
+        ['More selective than', selRank ? `${peers.length - selRank} of ${peers.length - 1}` : null, 'programs with data'],
+        ['Application growth', g ? (g.cagr > 0 ? '+' : '') + g.cagr.toFixed(1) + '%/yr' : null, g ? `${g.from[0]}–${g.to[0]}` : ''],
+      ]),
+      h('h4', { class: 'opt-label' }, 'Outcomes and cost'),
+      kv([
+        ['Employed at graduation', pct(p.empGrad), p.outYear], ['Employed at 3 months', pct(p.emp3), p.outYear],
+        ['Base salary', money(p.base, p.salaryCur)], ['Avg total compensation', money(p.totalComp, p.salaryCur)],
+        ['Tuition', money(p.tuition, p.tuitionCur), p.tuitionYear], ['Resident tuition', money(p.resTuition, p.tuitionCur)],
+        ['Salary ÷ tuition', isNum(sTU(p)) ? sTU(p).toFixed(2) + '×' : null],
+        ['Rating', isNum(p.rating) ? p.rating.toFixed(2) + ' / 5' : null, (p.reviews || 0) + ' reviews'],
+        p.rankList ? ['QuantNet score', fix(p.rankList.score, 0), 'peer ' + fix(p.rankList.peer, 1)] : null,
+      ]),
+      p.deadlines ? h('p', { class: 'small' }, [h('strong', null, 'Deadlines: '), p.deadlines]) : null,
+    ];
+
+    // tracker + employer mix
+    const two = h('div', { class: 'ap-grid-2' });
+    const trk = h('div');
+    const trN = (t.accepted || 0) + (t.rejected || 0) + (t.waitlisted || 0) + (t.pending || 0);
+    if (trN) {
+      A.chart.bars(trk, [['Accepted', t.accepted, 'c-good'], ['Rejected', t.rejected, 'c-bad'], ['Waitlisted', t.waitlisted, 'c-warn'], ['Pending', t.pending, 'c-idle']]
+        .map(([label, v, cls]) => ({ label, value: v || 0, cls, text: int(v || 0) })));
+      two.append(h('div', null, [h('h4', { class: 'opt-label' }, 'QuantNet tracker (all cycles)'), trk,
+        h('p', { class: 'ap-note' }, tr ? (isNum(p.accept)
+          ? `Tracker admit rate ${pct(tr.rate)} vs official ${pct(p.accept, 1)}: tracker users ${tr.rate > p.accept * 2 ? 'are admitted far more often than applicants overall, a strong self-selection effect' : 'look broadly like the applicant pool'}.`
+          : `Tracker admit rate ${pct(tr.rate)} from ${tr.n} decisions; no official rate published.`) : 'Too few tracker decisions for a rate.')]));
+    }
+    if (p.mix && p.mix.items.length) {
+      const mx = h('div');
+      A.chart.bars(mx, p.mix.items.map((m, i) => ({ label: m.type, value: m.pct, cls: ['c-a', 'c-b', 'c-c', 'c-d'][i % 4], text: `${m.pct}% (${m.n})` })), { max: 100 });
+      two.append(h('div', null, [h('h4', { class: 'opt-label' }, 'Employer mix'), mx, h('p', { class: 'ap-note' }, p.mix.note + '. Shares of listed employers, not of graduates.')]));
+    }
+    if (two.children.length) kids.push(two);
+
+    // workbook facts
+    const r = w.ranked;
+    if (r) {
+      const calc = C.ranked(r, { fx: WB.fx, living: WB.living, tiers: WB.tiers, ownFunds: 0 });
+      const pl = plan && plan.ranked && plan.ranked[r.key];
+      const persona = pl ? C.ranked(r, { fx: WB.fx, living: WB.living, tiers: WB.tiers, ownFunds: (plan.loan || {}).ownFunds || 0 }, pl) : null;
+      kids.push(h('h4', { class: 'opt-label' }, 'From my research workbook'));
+      kids.push(kv([
+        ['Test', r.test], ['Letters', r.lors], ['Duration', r.duration], ['City', r.city],
+        ['Application fee', isNum(r.fee) ? money(r.fee, r.cur) : r.feeText],
+        ['Tuition + living (USD)', money(calc.V)], ['Tuition + living (INR)', A.inr(calc.AD)],
+      ]));
+      if (r.funding) kids.push(h('p', { class: 'small' }, [h('strong', null, 'Funding: '), r.funding]));
+      if (r.deadline) kids.push(h('p', { class: 'small' }, [h('strong', null, 'Next deadline: '), r.deadline]));
+      if (r.testDetail) kids.push(h('p', { class: 'small' }, [h('strong', null, 'Test policy: '), r.testDetail]));
+      if (persona && isNum(persona.chance)) {
+        kids.push(h('div', { class: 'callout' }, [
+          h('p', null, [h('span', { class: 'private-flag' }, '● Private, from your imported plan'), ' ']),
+          h('p', null, [h('strong', null, `Estimated chance ${Math.round(pl.chance[0] * 100)}–${Math.round(pl.chance[1] * 100)}% (${persona.tier}). `),
+            `Expected scholarship ${A.inr(persona.AH)}; loan needed ${A.inr(persona.AJ)}.`]),
+          pl.insight ? h('p', null, pl.insight) : null,
+          pl.notes ? h('p', { class: 'small muted' }, pl.notes) : null,
+        ]));
+      }
+      kids.push(h('p', { class: 'ap-note' }, [h('a', { href: 'costs.html' }, 'See the full cost, loan and payback model →')]));
+    }
+
+    // history charts
+    const mc = h('div', { class: 'mini-charts' });
+    const chart = (title, series, o) => { const box = h('div'); const has = series.some((s) => s.points && s.points.length); if (!has) return; mc.append(h('div', null, [h('h4', null, title), box])); A.chart.lines(box, series, Object.assign({ height: 230, width: 520 }, o)); };
+    chart('Applications', [{ name: 'Applications', cls: 'c-a', points: hist.apps }], { yMin: 0, yFmt: (v) => int(v) });
+    chart('Acceptance and yield (%)', [{ name: 'Acceptance', cls: 'c-a', points: hist.accept }, { name: 'Yield', cls: 'c-b', points: hist.yield }], { yMin: 0, yFmt: (v) => Math.round(v) + '%', tipFmt: (v) => v.toFixed(1) + '%' });
+    chart('Employment (%)', [{ name: 'At graduation', cls: 'c-a', points: hist.empGrad }, { name: 'At 3 months', cls: 'c-c', points: hist.emp3 }, { name: 'In the US', cls: 'c-d', points: hist.empUS }], { yFmt: (v) => Math.round(v) + '%' });
+    chart(`Compensation (${p.salaryCur || 'USD'})`, [{ name: 'Base salary', cls: 'c-a', points: hist.base }, { name: 'Additional', cls: 'c-b', points: hist.addl }, { name: 'Total', cls: 'c-c', points: hist.total }], { yMin: 0, yFmt: (v) => money(v, p.salaryCur, true) });
+    const sharePts = (a, b) => (a || []).map(([y, v]) => { const o = (b || []).find((x) => x[0] === y); return o && v + o[1] > 0 ? [y, (100 * v) / (v + o[1])] : null; }).filter(Boolean);
+    chart('Class composition (%)', [{ name: 'Women', cls: 'c-b', points: sharePts(hist.women, hist.men) }, { name: 'International', cls: 'c-a', points: sharePts(hist.intl, hist.residents) }], { yMin: 0, yFmt: (v) => Math.round(v) + '%', tipFmt: (v) => v.toFixed(0) + '%' });
+    chart(`Tuition (${p.tuitionCur || ''})`, [{ name: 'Tuition', cls: 'c-a', points: hist.tuition }, { name: 'Resident', cls: 'c-c', points: hist.resTuition }], { yMin: 0, yFmt: (v) => money(v, p.tuitionCur, true) });
+    chart('QuantNet rank (lower is better)', [{ name: 'Rank', cls: 'c-d', points: (hist.rank || []).map(([y, v]) => [y, -v]) }], { yFmt: (v) => '#' + Math.abs(Math.round(v)) });
+    if (mc.children.length) kids.push(h('h4', { class: 'opt-label' }, 'History'), mc);
+    else kids.push(h('p', { class: 'ap-note' }, 'QuantNet has no year-by-year history for this program.'));
+
+    el.replaceChildren(...kids.filter(Boolean));
+    el.hidden = false;
+    if (scroll) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ---------- compare ---------- */
+  function toggleCompare(id) {
+    const i = state.compare.indexOf(id);
+    if (i >= 0) state.compare.splice(i, 1);
+    else { if (state.compare.length >= 4) state.compare.shift(); state.compare.push(id); }
+    drawTable(); drawCompare(); if (state.sel) drawDetail();
+  }
+  function drawCompare() {
+    const el = document.getElementById('compare');
+    const ps = state.compare.map((id) => A.byId.get(id)).filter(Boolean);
+    if (!ps.length) { el.hidden = true; return; }
+    const rows = [
+      ['Region', (p) => p.region], ['QuantNet rank', rankLabel], ['Acceptance', (p) => pct(p.accept, 1)], ['Yield', (p) => pct(p.yield, 1)],
+      ['Applications', (p) => int(p.apps)], ['Class size', (p) => int(p.classSize)], ['Employed at graduation', (p) => pct(p.empGrad)],
+      ['Employed at 3 months', (p) => pct(p.emp3)], ['Base salary', (p) => money(p.base, p.salaryCur)], ['Total compensation', (p) => money(p.totalComp, p.salaryCur)],
+      ['Tuition', (p) => money(p.tuition, p.tuitionCur)], ['Salary ÷ tuition', (p) => (isNum(sTU(p)) ? sTU(p).toFixed(2) + '×' : '—')],
+      ['Application growth (5 yr)', (p) => (isNum(appsGrowth(p)) ? appsGrowth(p).toFixed(1) + '%/yr' : '—')],
+      ['Tracker admit rate', (p) => { const t = A.trackerRate(p); return t ? `${pct(t.rate)} (n=${t.n})` : '—'; }],
+      ['Rating', (p) => (isNum(p.rating) ? p.rating.toFixed(2) : '—')], ['Deadlines', (p) => p.deadlines || '—'],
+    ];
+    el.replaceChildren(
+      h('div', { class: 'detail-head' }, [h('h3', null, `Comparing ${ps.length} program${ps.length > 1 ? 's' : ''}`), h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { state.compare = []; drawTable(); drawCompare(); } }, 'Clear')]),
+      h('div', { class: 'table-wrap' }, h('table', { class: 'log-table ap-table' }, [
+        h('thead', null, h('tr', null, [h('th', null, ''), ...ps.map((p) => h('th', null, [h('a', { href: '#p=' + p.id, onclick: (e) => { e.preventDefault(); select(p.id, true); } }, p.school), h('div', { class: 'sub', style: 'text-transform:none;font-weight:400' }, p.program)]))])),
+        h('tbody', null, rows.map(([label, f]) => h('tr', null, [h('td', null, h('strong', null, label)), ...ps.map((p) => h('td', null, f(p)))]))),
+      ])),
+    );
+    el.hidden = false;
+  }
+
+  drawChips();
+  drawTable();
+  const m = location.hash.match(/p=(\d+)/);
+  if (m && A.byId.get(+m[1])) select(+m[1], true);
+  A.store.onChange(() => { if (state.sel) drawDetail(); });
+})();

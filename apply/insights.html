@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admissions Insights — Hrishikesh S</title>
+  <meta name="description" content="Statistics and observations on quant finance master's programs: selectivity, salaries, tuition value, application trends and decision timelines." />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dsa/dsa.css" />
+  <link rel="stylesheet" href="../quant/drill.css" />
+  <link rel="stylesheet" href="apply.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="../index.html">Hrishikesh S</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+      <div class="nav-menu">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../courses.html">Courses</a>
+        <a href="../cv.html">CV</a>
+        <a href="../about.html">About</a>
+        <a href="../personal.html">Personal</a>
+        <a href="../dsa/index.html">DSA</a>
+        <a href="../quant/index.html">Quant</a>
+        <a href="index.html" class="active">Apply</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="section section-tight">
+      <div class="container">
+        <nav class="chip-row" id="subnav" aria-label="Applications pages"></nav>
+        <div class="section-header" style="margin-bottom:1.25rem">
+          <h2>Insights and observations</h2>
+          <p class="muted">The market, measured. Every figure and sentence on this page is computed from the QuantNet data when the page loads, so the observations update whenever the data is rebuilt.</p>
+        </div>
+        <div class="stat-grid" id="kpis"></div>
+        <div id="insights" class="stack" style="gap:1rem; margin-top:1rem"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hrishikesh S</strong>
+        <div class="muted">Design · Engineering · Research</div>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Tracker</a>
+        <a href="programs.html">Programs</a>
+        <a href="insights.html">Insights</a>
+        <a href="costs.html">Costs &amp; ROI</a>
+      </div>
+      <div class="muted">© <span id="year"></span> Hrishikesh S · Program data: QuantNet (scraped <span class="qn-date"></span>)</div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script src="../quant/drill.js"></script>
+  <script src="../quant/gh-sync.js"></script>
+  <script src="data/programs.js"></script>
+  <script src="data/workbook.js"></script>
+  <script src="calc.js"></script>
+  <script src="common.js"></script>
+  <script src="insights.js"></script>
+</body>
+</html>

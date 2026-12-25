@@ -7,8 +7,21 @@
   'use strict';
   const { h, store, fmtDate } = window.Drill;
 
-  const CFG = store('quant-gh-v1', () => ({}));
-  const DEF = { owner: 'Hrishi314', repo: 'Hrishi314.github.io', branch: 'practice-data', token: '', auto: true, last: {} };
+  /* make() builds an independent sync instance with its own saved connection settings.
+     opts.key: localStorage key for the settings; opts.defaults: owner/repo/branch; opts.listName: the array field
+     in the JSON file; opts.texts: panel wording; opts.requirePrivate: refuse to write to a public repository.
+     The default instance (window.GHSync) serves the practice tools. */
+  function make(opts) {
+  opts = opts || {};
+  const LIST = opts.listName || 'sessions';
+  const TX = Object.assign({
+    title: 'GitHub backup',
+    intro: 'Saved sessions are committed to a JSON file in your GitHub repository, so they survive a cleared browser and follow you to other devices. File: ',
+    noun: 'session', nouns: 'sessions',
+    where: 'Your sessions are saved to the practice-data branch, which the published site does not use. If the repository is public, the files are public too. For private storage, point Repository at a private repo (with a branch that exists) and give the token access to that repo instead.',
+  }, opts.texts || {});
+  const CFG = store(opts.key || 'quant-gh-v1', () => ({}));
+  const DEF = Object.assign({ owner: 'Hrishi314', repo: 'Hrishi314.github.io', branch: 'practice-data' }, opts.defaults || {}, { token: '', auto: true, last: {} });
   let cfg = Object.assign({}, DEF, CFG.load());
   cfg.last = cfg.last || {};
   const saveCfg = () => CFG.save(cfg);
@@ -45,7 +58,12 @@
     if (r.status === 404) {
       // distinguish "file not there yet" from "repo/branch missing"
       const b = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/branches/${encodeURIComponent(cfg.branch)}`, { headers: headers(), cache: 'no-store' });
-      if (!b.ok) throw await fail(b, 'put');
+      if (!b.ok) {
+        // an empty new repository has no branch yet: the first commit creates it
+        const repo = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, { headers: headers(), cache: 'no-store' });
+        if (repo.ok && (await repo.json()).size === 0) return { sha: null, data: null, empty: true };
+        throw await fail(b, 'put');
+      }
       return { sha: null, data: null };
     }
     if (!r.ok) throw await fail(r, 'get');
@@ -67,8 +85,13 @@
     const byId = new Map();
     (local.sessions || []).forEach((s) => s && s.id && byId.set(s.id, s));
     let pulled = 0;
-    ((remote && remote.sessions) || []).forEach((s) => { if (s && s.id && !byId.has(s.id)) { byId.set(s.id, s); if (!deleted.has(s.id)) pulled++; } });
-    const sessions = [...byId.values()].filter((s) => !deleted.has(s.id)).sort((a, b) => a.ts - b.ts);
+    ((remote && (remote[LIST] || remote.sessions)) || []).forEach((s) => {
+      if (!s || !s.id) return;
+      const mine = byId.get(s.id);
+      if (!mine) { byId.set(s.id, s); if (!deleted.has(s.id)) pulled++; }
+      else if ((s.updated || 0) > (mine.updated || 0)) { byId.set(s.id, s); pulled++; } // edited on another device more recently
+    });
+    const sessions = [...byId.values()].filter((s) => !deleted.has(s.id)).sort((a, b) => (a.ts || 0) - (b.ts || 0));
     return { sessions, deleted: [...deleted].sort(), pulled };
   }
 
@@ -79,28 +102,35 @@
       `"updated": ${JSON.stringify(new Date().toISOString())},\n` +
       `"count": ${m.sessions.length},\n` +
       `"deleted": ${JSON.stringify(m.deleted)},\n` +
-      '"sessions": [\n' + m.sessions.map((s) => JSON.stringify(s)).join(',\n') + '\n]\n}\n';
+      `"${LIST}": [\n` + m.sessions.map((s) => JSON.stringify(s)).join(',\n') + '\n]\n}\n';
   }
-  const fingerprint = (d) => JSON.stringify([(d.sessions || []).map((s) => s.id), (d.deleted || []).slice().sort()]);
+  const fingerprint = (d) => JSON.stringify([(d[LIST] || d.sessions || []).map((s) => [s.id, s.updated || 0]), (d.deleted || []).slice().sort()]);
 
   const state = new Map(); // path -> { running, again, ui:Set<fn> }
   const st = (spec) => { if (!state.has(spec.path)) state.set(spec.path, { running: false, again: false, ui: new Set() }); return state.get(spec.path); };
   const report = (spec, kind, text) => st(spec).ui.forEach((fn) => fn(kind, text));
 
   async function sync(spec) {
-    if (!ready()) { report(spec, 'idle', 'Not connected to GitHub. Add a token below to back up your sessions.'); return; }
+    if (!ready()) { report(spec, 'idle', `Not connected to GitHub. Add a token below to back up your ${TX.nouns}.`); return; }
     const s = st(spec);
     if (s.running) { s.again = true; return; }
     s.running = true;
     report(spec, 'busy', 'Syncing with GitHub…');
     try {
+      if (opts.requirePrivate) {
+        // checked on every sync, so changing the repository setting cannot slip past it
+        const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, { headers: headers(), cache: 'no-store' });
+        if (!r.ok) throw await fail(r, 'get');
+        if ((await r.json()).private !== true) throw new Error(`${cfg.owner}/${cfg.repo} is a public repository. This data is private: create a private repository and enter its name instead. Nothing was uploaded.`);
+      }
       let result = null;
       for (let attempt = 0; attempt < 3 && !result; attempt++) {
         const remote = await getFile(spec.path);
         const m = merge(spec.getDb(), remote.data);
         let pushed = false;
         if (!remote.data || fingerprint(remote.data) !== fingerprint(m)) {
-          const body = { message: `${spec.label}: ${m.sessions.length} session${m.sessions.length === 1 ? '' : 's'}`, content: b64(serialize(spec, m)), branch: cfg.branch };
+          const body = { message: `${spec.label}: ${m.sessions.length} ${m.sessions.length === 1 ? TX.noun : TX.nouns}`, content: b64(serialize(spec, m)) };
+          if (!remote.empty) body.branch = cfg.branch;
           if (remote.sha) body.sha = remote.sha;
           const r = await fetch(apiURL(spec.path), { method: 'PUT', headers: Object.assign(headers(), { 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
           if (r.status === 409 || (r.status === 422 && remote.sha)) continue; // file changed underneath us: re-read and retry
@@ -115,7 +145,7 @@
       }
       if (!result) throw new Error('GitHub kept reporting a conflicting change. Try again in a moment.');
       cfg.last[spec.path] = Date.now(); saveCfg();
-      const bits = [`${result.total} session${result.total === 1 ? '' : 's'} on GitHub`];
+      const bits = [`${result.total} ${result.total === 1 ? TX.noun : TX.nouns} on GitHub`];
       if (result.pulled) bits.push(`${result.pulled} pulled from another device`);
       report(spec, 'ok', `Synced ${fmtDate(Date.now())} · ${bits.join(' · ')}`);
       spec.markClean && spec.markClean();
@@ -155,7 +185,7 @@
       h('label', { class: 'small', style: 'display:flex; gap:0.45rem; align-items:center; margin-top:0.6rem' }, [auto, 'Sync automatically after every session and when this page opens']),
       h('div', { class: 'btn-row', style: 'margin-top:0.75rem' }, [
         h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => {
-          Object.assign(cfg, { owner: owner.value.trim(), repo: repo.value.trim(), branch: branch.value.trim() || 'practice-data', token: token.value.trim(), auto: auto.checked });
+          Object.assign(cfg, { owner: owner.value.trim(), repo: repo.value.trim(), branch: branch.value.trim() || DEF.branch, token: token.value.trim(), auto: auto.checked });
           saveCfg(); refreshLink();
           sync(spec);
         } }, 'Save and sync'),
@@ -167,20 +197,23 @@
           '. Under Repository access choose "Only select repositories" and pick ', h('code', null, cfg.repo || 'your repo'),
           '. Under Permissions → Repository permissions set ', h('strong', null, 'Contents: Read and write'), '. Give it an expiry date, generate it and paste it above.']),
         h('p', null, 'The token stays in this browser\'s local storage and is only sent to api.github.com. It is never written to the repository. Anyone who can use this browser profile can use it, so use "Forget token" on shared computers.'),
-        h('p', null, 'Your sessions are saved to the practice-data branch, which the published site does not use. If the repository is public, the files are public too. For private storage, point Repository at a private repo (with a branch that exists) and give the token access to that repo instead.'),
+        h('p', null, TX.where),
       ]),
     ]);
 
     container.replaceChildren(
-      h('h3', { style: 'margin-top:0' }, 'GitHub backup'),
-      h('p', { class: 'small' }, ['Saved sessions are committed to a JSON file in your GitHub repository, so they survive a cleared browser and follow you to other devices. File: ', fileLink]),
+      h('h3', { style: 'margin-top:0' }, TX.title),
+      h('p', { class: 'small' }, [TX.intro, fileLink]),
       status,
       h('div', { class: 'btn-row' }, [h('button', { class: 'btn btn-sm', type: 'button', onclick: () => sync(spec) }, 'Sync now')]),
       form,
     );
     const last = cfg.last[spec.path];
-    setStatus('idle', ready() ? (last ? `Last synced ${fmtDate(last)}.` : 'Connected, not synced yet.') : 'Not connected to GitHub. Add a token below to back up your sessions.');
+    setStatus('idle', ready() ? (last ? `Last synced ${fmtDate(last)}.` : 'Connected, not synced yet.') : `Not connected to GitHub. Add a token below to back up your ${TX.nouns}.`);
   }
 
-  window.GHSync = { panel, sync, autoSync, ready, merge };
+  return { panel, sync, autoSync, ready, merge, config: () => Object.assign({}, cfg, { token: cfg.token ? '•••' : '' }) };
+  }
+
+  window.GHSync = Object.assign(make(), { make });
 })();

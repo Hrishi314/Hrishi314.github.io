@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quant Master's Programs — Hrishikesh S</title>
+  <meta name="description" content="Explore 131 quant finance master's programs: rankings, admissions, outcomes, tuition, history and community tracker results." />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dsa/dsa.css" />
+  <link rel="stylesheet" href="../quant/drill.css" />
+  <link rel="stylesheet" href="apply.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="../index.html">Hrishikesh S</a>
+      <button class="nav-toggle" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+      <div class="nav-menu">
+        <a href="../index.html">Home</a>
+        <a href="../projects.html">Projects</a>
+        <a href="../courses.html">Courses</a>
+        <a href="../cv.html">CV</a>
+        <a href="../about.html">About</a>
+        <a href="../personal.html">Personal</a>
+        <a href="../dsa/index.html">DSA</a>
+        <a href="../quant/index.html">Quant</a>
+        <a href="index.html" class="active">Apply</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="section section-tight">
+      <div class="container">
+        <nav class="chip-row" id="subnav" aria-label="Applications pages"></nav>
+        <div class="section-header" style="margin-bottom:1.25rem">
+          <h2>Program explorer</h2>
+          <p class="muted">Every quant finance master's program QuantNet lists: rankings, admissions, outcomes and cost, plus figures QuantNet doesn't show, such as salary-to-tuition, application growth and how community-tracker admit rates compare with official ones. Click a program for its full history.</p>
+        </div>
+        <div class="toolbar-row">
+          <input class="input" id="q" type="search" placeholder="Search school or program" aria-label="Search programs" />
+          <div class="opt-group" id="region-chips"></div>
+          <label class="small" style="display:flex;gap:0.35rem;align-items:center"><input type="checkbox" id="only-ranked" /> Ranked only</label>
+          <label class="small" style="display:flex;gap:0.35rem;align-items:center"><input type="checkbox" id="only-outcomes" /> With salary data</label>
+          <span class="small muted" id="count"></span>
+        </div>
+        <div class="surface" style="padding:0.4rem 0.6rem"><div class="table-scroll" id="prog-table"></div></div>
+        <div class="ap-card detail" id="compare" hidden></div>
+        <div class="ap-card detail" id="detail" hidden></div>
+        <p class="ap-note" style="margin-top:1rem">Tuition and salaries are shown in each program's own currency. Salary ÷ tuition uses USD figures, converting GBP and CAD at the workbook's exchange rates; other currencies are left out. "Community admit rate" is accepted ÷ (accepted + rejected) among QuantNet tracker users, shown only with 5 or more decisions.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hrishikesh S</strong>
+        <div class="muted">Design · Engineering · Research</div>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Tracker</a>
+        <a href="programs.html">Programs</a>
+        <a href="insights.html">Insights</a>
+        <a href="costs.html">Costs &amp; ROI</a>
+      </div>
+      <div class="muted">© <span id="year"></span> Hrishikesh S · Program data: QuantNet (scraped <span class="qn-date"></span>)</div>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+  <script src="../quant/drill.js"></script>
+  <script src="../quant/gh-sync.js"></script>
+  <script src="data/programs.js"></script>
+  <script src="data/workbook.js"></script>
+  <script src="calc.js"></script>
+  <script src="common.js"></script>
+  <script src="programs.js"></script>
+</body>
+</html>
