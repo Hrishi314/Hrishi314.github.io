@@ -51,7 +51,7 @@
     { label: '', sortable: false, get: (p) => p.id, fmt: (id) => h('input', { type: 'checkbox', 'aria-label': 'Compare', checked: state.compare.includes(id),
       onclick: (e) => { e.stopPropagation(); toggleCompare(id); } }) },
     { label: 'Program', cls: 'col-prog', get: (p) => p.school, fmt: (v, p) => h('span', null, [h('span', { class: 'reg ' + A.regionCls(p.region) }), h('strong', null, p.school), h('span', { class: 'sub' }, p.program)]) },
-    { label: 'Rank', num: true, title: 'QuantNet 2026 ranking (US or UK list)', get: (p) => p.rank, sortGet: (p) => (p.rank ? p.rank + (/UK/.test(p.rankType || '') ? 1000 : 0) : null), fmt: (v, p) => rankLabel(p) },
+    { label: 'Rank', num: true, title: `QuantNet ranking: US list ${(QN.meta.rankEditions || {}).US || ''} edition, UK list ${(QN.meta.rankEditions || {}).UK || ''} edition`, get: (p) => p.rank, sortGet: (p) => (p.rank ? p.rank + (/UK/.test(p.rankType || '') ? 1000 : 0) : null), fmt: (v, p) => rankLabel(p) },
     { label: 'Accept', num: true, title: 'Official acceptance rate, latest year', get: (p) => p.accept, fmt: (v) => pct(v, 1) },
     { label: 'Class', num: true, get: (p) => p.classSize, fmt: int },
     { label: 'Emp. 3 mo', num: true, title: 'Employed 3 months after graduation', get: (p) => p.emp3, fmt: (v) => pct(v) },

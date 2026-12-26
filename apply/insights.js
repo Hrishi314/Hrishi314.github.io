@@ -28,12 +28,72 @@
   const appsYear = Math.max(...P.filter((p) => isNum(p.appsYear)).map((p) => p.appsYear));
   const appsLatest = P.filter((p) => p.appsYear >= appsYear - 1 && isNum(p.apps));
   document.getElementById('kpis').append(
-    A.statTile(P.length, 'Programs tracked', `${new Set(P.map((p) => p.region)).size} regions · ${ranked.length} ranked`),
+    A.statTile(P.length, 'Programs tracked', `${new Set(P.map((p) => p.region)).size} regions · ${P.filter((p) => p.rankList && isNum(p.rankList.rank)).length} on QuantNet's current lists (US ${(QN.meta.rankEditions || {}).US || ''}, UK ${(QN.meta.rankEditions || {}).UK || ''})`),
     A.statTile(pct(median(usWith.map((p) => p.accept)), 1), 'Median acceptance rate', `${usWith.length} ranked US programs`),
     A.statTile(money(median(US.map((p) => p.base))), 'Median US base salary', `${US.filter((p) => isNum(p.base)).length} programs reporting`),
     A.statTile(money(median(US.map((p) => p.tuition))), 'Median US tuition', 'whole program'),
     A.statTile(int(appsLatest.reduce((s, p) => s + p.apps, 0)), 'Applications filed', `${appsLatest.length} programs, ${appsYear - 1}–${appsYear} cycles`),
   );
+
+  /* ---------- 0. the latest QuantNet ranking: who moved, and the employer score ---------- */
+  {
+    const ED = QN.meta.rankEditions || {};
+    const ed = ED.US, prevEd = ed ? ed - 1 : null;
+    const list = P.filter((p) => p.rankList && p.rankList.list === 'US' && p.rankList.edition === ed);
+    if (ed && list.length) {
+      const prevRank = (p) => { const r = ((H[p.id] || {}).rank || []).find(([y]) => y === prevEd); return r ? r[1] : null; };
+      const rows = list.map((p) => { const r = p.rankList, pr = prevRank(p); return { p, r, rank: r.rank, prev: pr, move: isNum(r.rank) && isNum(pr) ? pr - r.rank : null }; });
+      const ranked = rows.filter((x) => isNum(x.rank)).sort((a, b) => a.rank - b.rank);
+      const climbers = ranked.filter((x) => x.move > 0).sort((a, b) => b.move - a.move);
+      const fallers = ranked.filter((x) => x.move < 0).sort((a, b) => a.move - b.move);
+      const entrants = ranked.filter((x) => x.prev == null);
+      const inList = new Set(ranked.map((x) => x.p.id));
+      const dropped = US.filter((p) => prevRank(p) != null && !inList.has(p.id));
+      const mv = (x) => (x.prev == null ? h('span', { class: 'mv mv-new' }, 'New') : x.move > 0 ? h('span', { class: 'mv mv-up', title: `Up ${x.move} from #${x.prev}` }, `▲ ${x.move}`) : x.move < 0 ? h('span', { class: 'mv mv-down', title: `Down ${-x.move} from #${x.prev}` }, `▼ ${-x.move}`) : h('span', { class: 'mv' }, '='));
+      const tbl = h('div', { class: 'table-scroll' });
+      A.table(tbl, [
+        { label: `${ed} rank`, num: true, get: (x) => x.rank, fmt: (v) => (isNum(v) ? '#' + v : 'NR') },
+        { label: 'Program', cls: 'col-prog', get: (x) => x.p.school, fmt: (v, x) => h('span', null, [h('a', { href: A.programURL(x.p.id) }, h('strong', null, x.p.school)), h('span', { class: 'sub' }, x.p.program)]) },
+        { label: `${prevEd}`, num: true, title: `Rank in the ${prevEd} edition`, get: (x) => x.prev, fmt: (v) => (isNum(v) ? '#' + v : '—') },
+        { label: 'Move', num: true, get: (x) => (x.prev == null ? 99 : x.move), fmt: (v, x) => (isNum(x.rank) ? mv(x) : '') },
+        { label: 'Score', num: true, get: (x) => x.r.score },
+        { label: 'Employer score', num: true, title: 'New in the 2027 edition: how strongly employers recruit from the program', get: (x) => x.r.employer, fmt: (v) => (isNum(v) ? v.toFixed(1) : '') },
+        { label: 'US pay', num: true, title: 'Average US compensation: base salary plus signing bonus', get: (x) => x.r.comp, fmt: (v) => (isNum(v) ? money(v, 'USD', true) : '') },
+        { label: 'Base', num: true, get: (x) => x.r.base, fmt: (v) => (isNum(v) ? money(v, 'USD', true) : '') },
+        { label: 'Peer', num: true, title: 'Peer assessment score (out of 5)', get: (x) => x.r.peer, fmt: (v) => (isNum(v) ? v.toFixed(1) : '') },
+      ], rows, { sort: [0, 1], compact: true });
+      const moveList = (arr) => arr.map((x, i) => [i ? ', ' : '', h('a', { href: A.programURL(x.p.id) }, short(x.p)), ` (#${x.prev} → #${x.rank})`]).flat();
+      card(`The ${ed} QuantNet ranking: who moved`, `QuantNet's ${ed} US list against its ${prevEd} edition. Click a column to sort.`, tbl, [
+        [B(`${ranked.length} ranked programs`), ` (${rows.length - ranked.length} listed without a rank). The top five are ${ranked.slice(0, 5).every((x) => x.move === 0) ? 'unchanged' : 'reshuffled'}: `, ...list.length ? ranked.filter((x) => x.rank <= 5).sort((a, b) => a.rank - b.rank).map((x, i) => [i ? ', ' : '', short(x.p)]).flat() : [], '.'],
+        climbers.length ? [B('Climbers: '), ...moveList(climbers.slice(0, 4)), '.'] : null,
+        fallers.length ? [B('Fallers: '), ...moveList(fallers.slice(0, 4)), '.'] : null,
+        entrants.length ? [B('New to the list: '), ...entrants.map((x, i) => [i ? ', ' : '', h('a', { href: A.programURL(x.p.id) }, short(x.p)), ` (#${x.rank})`]).flat(), '.'] : null,
+        dropped.length ? [B(`Ranked in ${prevEd}, not in ${ed}: `), ...dropped.map((p, i) => [i ? ', ' : '', h('a', { href: A.programURL(p.id) }, short(p)), ` (was #${prevRank(p)})`]).flat(), '.'] : null,
+      ].filter(Boolean), `The UK list is still the ${ED.UK} edition; QuantNet has not published a ${ed} UK ranking yet. Scraped ${(QN.meta.scraped || '').slice(0, 10)}.`);
+
+      // employer score vs overall score, and what signing bonuses add
+      const pts = ranked.filter((x) => isNum(x.r.employer) && isNum(x.r.score));
+      if (pts.length >= 6) {
+        const rho = A.spearman(pts.map((x) => x.r.employer), pts.map((x) => x.r.score));
+        const gapOf = (x) => x.r.employer - x.r.score;
+        const under = pts.slice().sort((a, b) => gapOf(b) - gapOf(a)), over = under.slice().reverse();
+        const el = box();
+        A.chart.scatter(el, pts.map((x) => ({ id: x.p.id, x: x.r.employer, y: x.r.score, label: short(x.p), cls: A.regionCls(x.p.region),
+          tip: [A.name(x.p), `#${x.rank} overall, score ${x.r.score}`, `Employer score ${x.r.employer.toFixed(1)}`, isNum(x.r.comp) ? `US pay ${money(x.r.comp)} (base ${money(x.r.base)})` : ''].filter(Boolean) })),
+        { xLabel: 'Employer score', yLabel: 'Overall score', xMin: 0, xMax: 100, yMin: 0, yMax: 100, ref: 'diag', onClick: (p) => (location.href = A.programURL(p.id)),
+          labels: new Set(under.slice(0, 3).concat(over.slice(0, 3)).concat(pts.filter((x) => x.rank <= 3)).map((x) => x.p.id)) });
+        const withComp = ranked.filter((x) => isNum(x.r.comp) && isNum(x.r.base));
+        const extra = withComp.map((x) => x.r.comp - x.r.base);
+        const topPay = withComp.slice().sort((a, b) => b.r.comp - a.r.comp);
+        card(`The new employer score, and pay with signing bonuses`, `${ed} adds an employer score and average US compensation (base salary plus signing bonus). Points below the dashed line have a stronger employer score than their overall score suggests.`, el, [
+          [B(Math.abs(rho.r) >= 0.6 ? 'Employer score mostly agrees with the overall ranking: ' : 'Employer score often disagrees with the overall ranking: '), `rank correlation ${rho.r.toFixed(2)} across ${rho.n} programs.`],
+          [B('Stronger with employers than their rank: '), ...under.slice(0, 3).map((x, i) => [i ? ', ' : '', h('a', { href: A.programURL(x.p.id) }, short(x.p)), ` (#${x.rank}, employer ${x.r.employer.toFixed(0)})`]).flat(), '.'],
+          [B('Ranked above their employer pull: '), ...over.slice(0, 3).map((x, i) => [i ? ', ' : '', h('a', { href: A.programURL(x.p.id) }, short(x.p)), ` (#${x.rank}, employer ${x.r.employer.toFixed(0)})`]).flat(), '. Peer reputation, selectivity and pay carry them.'],
+          withComp.length ? [B('Signing bonuses: '), `they add a median ${money(median(extra))} to base pay across ${withComp.length} programs. Highest total: `, ...topPay.slice(0, 3).map((x, i) => [i ? ', ' : '', h('a', { href: A.programURL(x.p.id) }, short(x.p)), ` (${money(x.r.comp, 'USD', true)})`]).flat(), '.'] : null,
+        ].filter(Boolean));
+      }
+    }
+  }
 
   /* ---------- 1. selectivity vs pay ---------- */
   {
