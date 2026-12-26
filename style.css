@@ -19,46 +19,49 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   --bg: #f5f5f7;
+  --bg-top: #fbfbfd;
+  --bg-bottom: #eff0f5;
+  --grain: 0.35;
+  --a1: 20%; --a2: 26%; --a3: 21%; --a4: 15%;
   --bg-elev: #ffffff;
   --bg-soft: #eef0f5;
   --text: #1d1d1f;
-  --text-muted: #515154;
+  --text-muted: #48484c;
   --heading: #111114;
   --border: #dcdfe6;
   --focus: #0ea5e9;
   --nav-h: 56px;
 
   /* portfolio (default) accent */
-  --g1: #1d4ed8; --g2: #7c3aed; --g3: #db2777;
+  --g1: #1d4ed8; --g2: #7c3aed; --g3: #be185d;
   --accent: #2563eb;
   --accent-strong: #1d4ed8;
   --accent-contrast: #ffffff;
-  --tint-1: rgba(37, 99, 235, 0.16);
-  --tint-2: rgba(219, 39, 119, 0.12);
 }
 body[data-section="dsa"] {
   --g1: #0f766e; --g2: #15803d; --g3: #4d7c0f;
   --accent: #0f766e; --accent-strong: #115e59;
-  --tint-1: rgba(14, 116, 144, 0.16); --tint-2: rgba(4, 120, 87, 0.13);
 }
 body[data-section="quant"] {
   --g1: #6d28d9; --g2: #7e22ce; --g3: #a21caf;
   --accent: #6d28d9; --accent-strong: #5b21b6;
-  --tint-1: rgba(109, 40, 217, 0.15); --tint-2: rgba(162, 28, 175, 0.12);
 }
 body[data-section="apply"] {
   --g1: #4338ca; --g2: #1d4ed8; --g3: #0e7490;
   --accent: #4338ca; --accent-strong: #3730a3;
-  --tint-1: rgba(67, 56, 202, 0.15); --tint-2: rgba(3, 105, 161, 0.13);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0a0d16;
+    --bg-top: #0d1120;
+    --bg-bottom: #070910;
+    --grain: 0.22;
+    --a1: 22%; --a2: 20%; --a3: 20%; --a4: 13%;
     --bg-elev: #141926;
     --bg-soft: #1c2333;
     --text: #e8e8ed;
-    --text-muted: #a1a1aa;
+    --text-muted: #b9b9c1;
     --heading: #f5f5f7;
     --border: #2a3245;
     --focus: #38bdf8;
@@ -66,11 +69,10 @@ body[data-section="apply"] {
     --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.4), 0 20px 48px rgba(0, 0, 0, 0.45);
     --g1: #60a5fa; --g2: #a78bfa; --g3: #f472b6;
     --accent: #60a5fa; --accent-strong: #93c5fd; --accent-contrast: #0a0d16;
-    --tint-1: rgba(96, 165, 250, 0.16); --tint-2: rgba(244, 114, 182, 0.1);
   }
-  body[data-section="dsa"] { --g1: #2dd4bf; --g2: #4ade80; --g3: #a3e635; --accent: #2dd4bf; --accent-strong: #5eead4; --tint-1: rgba(34, 211, 238, 0.13); --tint-2: rgba(52, 211, 153, 0.1); }
-  body[data-section="quant"] { --g1: #a78bfa; --g2: #c084fc; --g3: #e879f9; --accent: #a78bfa; --accent-strong: #c4b5fd; --tint-1: rgba(167, 139, 250, 0.15); --tint-2: rgba(232, 121, 249, 0.1); }
-  body[data-section="apply"] { --g1: #818cf8; --g2: #60a5fa; --g3: #38bdf8; --accent: #818cf8; --accent-strong: #a5b4fc; --tint-1: rgba(129, 140, 248, 0.15); --tint-2: rgba(56, 189, 248, 0.1); }
+  body[data-section="dsa"] { --g1: #2dd4bf; --g2: #4ade80; --g3: #a3e635; --accent: #2dd4bf; --accent-strong: #5eead4; }
+  body[data-section="quant"] { --g1: #a78bfa; --g2: #c084fc; --g3: #e879f9; --accent: #a78bfa; --accent-strong: #c4b5fd; }
+  body[data-section="apply"] { --g1: #818cf8; --g2: #60a5fa; --g3: #38bdf8; --accent: #818cf8; --accent-strong: #a5b4fc; }
 }
 
 /* declared on every element that sets the stops, so a section's own colours are used */
@@ -78,7 +80,7 @@ body[data-section="apply"] {
 .card[data-section="dsa"] { --g1: #0f766e; --g2: #15803d; --g3: #4d7c0f; --accent: #0f766e; }
 .card[data-section="quant"] { --g1: #6d28d9; --g2: #7e22ce; --g3: #a21caf; --accent: #6d28d9; }
 .card[data-section="apply"] { --g1: #4338ca; --g2: #1d4ed8; --g3: #0e7490; --accent: #4338ca; }
-.card[data-section="portfolio"] { --g1: #1d4ed8; --g2: #7c3aed; --g3: #db2777; --accent: #2563eb; }
+.card[data-section="portfolio"] { --g1: #1d4ed8; --g2: #7c3aed; --g3: #be185d; --accent: #2563eb; }
 @media (prefers-color-scheme: dark) {
   .card[data-section="dsa"] { --g1: #2dd4bf; --g2: #4ade80; --g3: #a3e635; --accent: #2dd4bf; }
   .card[data-section="quant"] { --g1: #a78bfa; --g2: #c084fc; --g3: #e879f9; --accent: #a78bfa; }
@@ -107,6 +109,36 @@ body {
   overflow-x: hidden;
 }
 @media (max-width: 600px) { body { font-size: 16px; } }
+
+/* ---------- page backdrop ----------
+   An "aurora" of four soft colour fields in the section's own gradient hues over a pale base, pinned to the
+   viewport so it stays put while content scrolls over it. A faint grain on top stops the gradients banding on
+   8-bit screens. Strengths are capped where text sits: the top-left field (behind page titles) is the faintest, so gradient
+   titles keep 3:1 and grey body text on the bare background keeps 5:1; cards and tables sit on solid surfaces and are unaffected. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+body::before {
+  z-index: -2;
+  background:
+    radial-gradient(55% 60% at 0% 0%, color-mix(in oklab, var(--g1) var(--a1), transparent), transparent 70%),
+    radial-gradient(50% 55% at 100% 0%, color-mix(in oklab, var(--g3) var(--a2), transparent), transparent 70%),
+    radial-gradient(48% 55% at 100% 62%, color-mix(in oklab, var(--g2) var(--a3), transparent), transparent 70%),
+    radial-gradient(55% 55% at 0% 100%, color-mix(in oklab, var(--g2) var(--a3), transparent), transparent 70%),
+    radial-gradient(40% 45% at 50% 112%, color-mix(in oklab, var(--g3) var(--a4), transparent), transparent 70%),
+    linear-gradient(165deg, color-mix(in oklab, var(--g1) 7%, var(--bg-top)), var(--bg) 50%, color-mix(in oklab, var(--g2) 8%, var(--bg-bottom)));
+}
+body::after {
+  z-index: -1;
+  opacity: var(--grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+@media (forced-colors: active) { body::before, body::after { display: none; } }
 
 button, input, select, textarea { font: inherit; }
 h1, h2, h3, h4 { font-family: var(--font-display); color: var(--heading); letter-spacing: -0.015em; line-height: 1.2; }
@@ -218,17 +250,7 @@ main > .section:first-child .section-header:first-of-type h2 { font-size: clamp(
 }
 
 /* ---------- hero ---------- */
-.hero { position: relative; padding: clamp(3rem, 8vw, 6rem) 0 clamp(2.5rem, 6vw, 4.5rem); isolation: isolate; }
-.hero::before { /* soft colour wash behind the hero; text sits on a near-white field, so contrast is unchanged */
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(52% 70% at 12% 10%, var(--tint-1), transparent 70%),
-    radial-gradient(45% 60% at 88% 30%, var(--tint-2), transparent 72%);
-  pointer-events: none;
-}
+.hero { position: relative; padding: clamp(3rem, 8vw, 6rem) 0 clamp(2.5rem, 6vw, 4.5rem); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: center; }
 .hero-title {
   font-size: clamp(2.2rem, 1.3rem + 3.6vw, 4rem);
