@@ -17,6 +17,13 @@
   // derived per-program figures
   const sTU = (p) => { const s = A.salaryUSD(p), t = A.tuitionUSD(p); return isNum(s) && isNum(t) && t > 0 ? s / t : null; };
   const appsGrowth = (p) => { const g = A.growth((QN.history[p.id] || {}).apps, 5); return g ? g.cagr : null; };
+  // total cost and expected loan, at the current cost assumptions (shared with the Costs page)
+  let S = A.assumptions(), PLAN = A.store.plan();
+  const costMemo = new Map();
+  const cost = (p) => { if (!costMemo.has(p.id)) costMemo.set(p.id, A.costOf(p, S, PLAN)); return costMemo.get(p.id); };
+  const costNote = (c) => (c.source === 'workbook'
+    ? `From the workbook's Ranked_Programs and Funding_Loan sheets at your current assumptions${c.private ? ', less your private scholarship estimate' : ''}.`
+    : `Estimate: QuantNet tuition plus the workbook's living cost for ${c.city}, over ${c.months} months (the typical length of the workbook's programs in this region). This program is not in the workbook, so no scholarship is counted.`);
   const rankLabel = (p) => (p.rank ? `${p.rankType && /UK/.test(p.rankType) ? 'UK' : 'US'} #${p.rank}` : '');
   // [year, % share] for the latest year both series report
   const latestShare = (a, b) => { if (!a || !b) return null; for (let i = a.length - 1; i >= 0; i--) { const o = b.find((x) => x[0] === a[i][0]); if (o && a[i][1] + o[1] > 0) return [a[i][0], (100 * a[i][1]) / (a[i][1] + o[1])]; } return null; };
@@ -50,6 +57,10 @@
     { label: 'Emp. 3 mo', num: true, title: 'Employed 3 months after graduation', get: (p) => p.emp3, fmt: (v) => pct(v) },
     { label: 'Base salary', num: true, get: (p) => A.salaryUSD(p) || p.base, fmt: (v, p) => money(p.base, p.salaryCur, true) },
     { label: 'Tuition', num: true, get: (p) => A.tuitionUSD(p) || p.tuition, fmt: (v, p) => money(p.tuition, p.tuitionCur, true) },
+    { label: 'Total cost', num: true, cls: 'col-money', title: 'Tuition + living for the whole program, in USD. ≈ marks an estimate: QuantNet tuition plus the workbook\'s living cost for the city, over the typical program length for the region.',
+      get: (p) => (cost(p) || {}).totalUSD, fmt: (v, p) => { const c = cost(p); return c ? h('span', { title: costNote(c) }, [(c.source === 'estimate' ? '≈ ' : '') + money(v, 'USD', true), h('span', { class: 'sub' }, c.months + ' months')]) : ''; } },
+    { label: 'Expected loan', num: true, cls: 'col-money', title: 'Total cost in rupees, less own funds (and your expected scholarship, when your plan is imported). The EMI uses the loan terms on the Costs page.',
+      get: (p) => (cost(p) || {}).loanINR, fmt: (v, p) => { const c = cost(p); return c ? h('span', null, [A.inr(v), h('span', { class: 'sub' }, 'EMI ' + A.inr(c.emi.L) + '/mo')]) : ''; } },
     { label: 'Salary ÷ tuition', num: true, title: 'First-year base salary divided by program tuition (USD)', get: sTU, fmt: (v) => (isNum(v) ? v.toFixed(2) + '×' : '') },
     { label: 'Apps growth', num: true, title: 'Annual growth in applications over the last 5 reported years', get: appsGrowth, fmt: (v) => (isNum(v) ? (v > 0 ? '+' : '') + v.toFixed(0) + '%/yr' : '') },
     { label: 'Tracker admit', num: true, title: 'Accepted ÷ (accepted + rejected) on the QuantNet tracker; n = decisions', get: (p) => (A.trackerRate(p) || {}).rate,
@@ -122,6 +133,29 @@
       p.deadlines ? h('p', { class: 'small' }, [h('strong', null, 'Deadlines: '), p.deadlines]) : null,
     ];
 
+    // total cost and expected loan
+    const c = cost(p);
+    kids.push(h('h4', { class: 'opt-label' }, 'Total cost and expected loan'));
+    if (c) {
+      const lt = c.loanTerms;
+      kids.push(kv([
+        ['Tuition', money(c.tuitionUSD), c.cur !== 'USD' ? money(c.tuitionLocal, c.cur) : null],
+        ['Living costs', money(c.livingUSD), `${money(c.livingMonth, c.cur)}/mo × ${c.months} mo in ${c.city}`],
+        ['Total cost of the program', (c.source === 'estimate' ? '≈ ' : '') + money(c.totalUSD), A.inr(c.totalINR)],
+        c.scholarshipINR ? ['Expected scholarship', '− ' + A.inr(c.scholarshipINR), 'private estimate'] : null,
+        c.ownFunds ? ['Own funds', '− ' + A.inr(c.ownFunds)] : null,
+        ['Expected loan', A.inr(c.loanINR), c.loanINR ? money(c.loanINR / S.fx.USD) : null],
+        c.loanINR ? ['Interest before repayment starts', A.inr(c.emi.J), `simple interest, ${c.months + lt.grace} mo`] : null,
+        c.loanINR ? ['EMI', A.inr(c.emi.L) + '/mo', `${lt.years} yr at ${(lt.rate * 100).toFixed(1)}%`] : null,
+        c.loanINR ? ['Total repaid', A.inr(c.emi.M), `${(c.emi.M / c.loanINR).toFixed(2)}× the loan`] : null,
+      ]));
+      kids.push(h('p', { class: 'ap-note' }, [costNote(c) + ' Exchange rates, living costs, loan terms and own funds can be changed on the ', h('a', { href: 'costs.html' }, 'Costs page'), '.']));
+    } else {
+      kids.push(h('p', { class: 'ap-note' }, isNum(p.tuition)
+        ? `No estimate: the workbook has no living cost for this city${['USD', 'GBP', 'CAD'].includes(p.tuitionCur) ? '' : ' or exchange rate for ' + p.tuitionCur}, so only tuition (${money(p.tuition, p.tuitionCur)}) is known.`
+        : 'No estimate: QuantNet lists no tuition for this program.'));
+    }
+
     // tracker + employer mix
     const two = h('div', { class: 'ap-grid-2' });
     const trk = h('div');
@@ -144,14 +178,12 @@
     // workbook facts
     const r = w.ranked;
     if (r) {
-      const calc = C.ranked(r, { fx: WB.fx, living: WB.living, tiers: WB.tiers, ownFunds: 0 });
       const pl = plan && plan.ranked && plan.ranked[r.key];
-      const persona = pl ? C.ranked(r, { fx: WB.fx, living: WB.living, tiers: WB.tiers, ownFunds: (plan.loan || {}).ownFunds || 0 }, pl) : null;
+      const persona = pl ? C.ranked(r, A.costCtx(S), pl) : null;
       kids.push(h('h4', { class: 'opt-label' }, 'From my research workbook'));
       kids.push(kv([
         ['Test', r.test], ['Letters', r.lors], ['Duration', r.duration], ['City', r.city],
         ['Application fee', isNum(r.fee) ? money(r.fee, r.cur) : r.feeText],
-        ['Tuition + living (USD)', money(calc.V)], ['Tuition + living (INR)', A.inr(calc.AD)],
       ]));
       if (r.funding) kids.push(h('p', { class: 'small' }, [h('strong', null, 'Funding: '), r.funding]));
       if (r.deadline) kids.push(h('p', { class: 'small' }, [h('strong', null, 'Next deadline: '), r.deadline]));
@@ -202,7 +234,11 @@
       ['Region', (p) => p.region], ['QuantNet rank', rankLabel], ['Acceptance', (p) => pct(p.accept, 1)], ['Yield', (p) => pct(p.yield, 1)],
       ['Applications', (p) => int(p.apps)], ['Class size', (p) => int(p.classSize)], ['Employed at graduation', (p) => pct(p.empGrad)],
       ['Employed at 3 months', (p) => pct(p.emp3)], ['Base salary', (p) => money(p.base, p.salaryCur)], ['Total compensation', (p) => money(p.totalComp, p.salaryCur)],
-      ['Tuition', (p) => money(p.tuition, p.tuitionCur)], ['Salary ÷ tuition', (p) => (isNum(sTU(p)) ? sTU(p).toFixed(2) + '×' : '—')],
+      ['Tuition', (p) => money(p.tuition, p.tuitionCur)],
+      ['Total cost', (p) => { const c = cost(p); return c ? `${c.source === 'estimate' ? '≈ ' : ''}${money(c.totalUSD)} (${A.inr(c.totalINR)})` : '—'; }],
+      ['Expected loan', (p) => { const c = cost(p); return c ? A.inr(c.loanINR) : '—'; }],
+      ['EMI', (p) => { const c = cost(p); return c && c.loanINR ? `${A.inr(c.emi.L)}/mo over ${c.loanTerms.years} yr` : '—'; }],
+      ['Salary ÷ tuition', (p) => (isNum(sTU(p)) ? sTU(p).toFixed(2) + '×' : '—')],
       ['Application growth (5 yr)', (p) => (isNum(appsGrowth(p)) ? appsGrowth(p).toFixed(1) + '%/yr' : '—')],
       ['Tracker admit rate', (p) => { const t = A.trackerRate(p); return t ? `${pct(t.rate)} (n=${t.n})` : '—'; }],
       ['Rating', (p) => (isNum(p.rating) ? p.rating.toFixed(2) : '—')], ['Deadlines', (p) => p.deadlines || '—'],
@@ -221,5 +257,5 @@
   drawTable();
   const m = location.hash.match(/p=(\d+)/);
   if (m && A.byId.get(+m[1])) select(+m[1], true);
-  A.store.onChange(() => { if (state.sel) drawDetail(); });
+  A.store.onChange(() => { S = A.assumptions(); PLAN = A.store.plan(); costMemo.clear(); drawTable(); drawCompare(); if (state.sel) drawDetail(); });
 })();

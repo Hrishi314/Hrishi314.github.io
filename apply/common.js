@@ -321,11 +321,87 @@
     el.append(wrap);
   }
 
+  /* ---------- cost of attendance and expected loan, for any program ----------
+     Cost assumptions (exchange rates, living costs, loan terms, own funds) default to the workbook and can be changed on
+     the Costs page; the changes are kept in the private store, so every page uses the same numbers. */
+  const strip = (o) => { const c = Object.assign({}, o); delete c.notes; return c; };
+  const assumeDefaults = () => JSON.parse(JSON.stringify({
+    fx: WB.fx, loan: { rate: WB.loan.rate, years: WB.loan.years, grace: WB.loan.grace }, ownFunds: 0,
+    roi: strip(WB.roiParams), mp: strip(WB.masterParams), living: Object.fromEntries(WB.living.map((l) => [l.city, l.month])), cadCanada: 61.4,
+  }));
+  function assumptions() {
+    const o = settings(), S = assumeDefaults();
+    for (const g of ['fx', 'loan', 'roi', 'mp', 'living']) if (o[g]) Object.assign(S[g], o[g]);
+    if (isNum(o.ownFunds)) S.ownFunds = o.ownFunds;
+    else { const pl = plan(); if (pl && pl.loan && isNum(pl.loan.ownFunds)) S.ownFunds = pl.loan.ownFunds; }
+    if (isNum(o.cadCanada)) S.cadCanada = o.cadCanada;
+    return S;
+  }
+  const costCtx = (S) => ({ fx: S.fx, living: WB.living.map((l) => Object.assign({}, l, { month: S.living[l.city] })), tiers: WB.tiers, ownFunds: S.ownFunds });
+
+  // QuantNet location -> the workbook's living-cost city
+  const PLACE_CITY = {
+    'Manhattan, NY': 'New York City', 'Brooklyn, NY': 'New York City', 'Boston, MA': 'Boston', 'Cambridge, MA': 'Boston', 'Berkeley, CA': 'Bay Area',
+    'Los Angeles, CA': 'Los Angeles', 'Claremont, CA': 'Los Angeles', 'San Diego, CA': 'San Diego', 'Hoboken, NJ': 'Hoboken NJ', 'Seattle, WA': 'Seattle',
+    'Princeton, NJ': 'Princeton NJ', 'Chicago, IL': 'Chicago', 'New Brunswick, NJ': 'New Brunswick / Newark NJ', 'Piscataway, NJ': 'New Brunswick / Newark NJ',
+    'Ann Arbor, MI': 'Ann Arbor', 'Stony Brook, NY': 'Long Island NY', 'Pittsburgh, PA': 'Pittsburgh', 'Atlanta, GA': 'Atlanta', 'Baltimore, MD': 'Baltimore',
+    'Raleigh, NC': 'Raleigh', 'Bethlehem, PA': 'Bethlehem PA', 'Champaign, IL': 'Urbana-Champaign', 'Minneapolis, MN': 'Minneapolis',
+  };
+  const SCHOOL_CITY = [
+    [/^Columbia University$|^Baruch|^Fordham|^New York University$/, 'New York City'], [/^Stevens Institute/, 'Hoboken NJ'],
+    [/^University of Southern California$/, 'Los Angeles'], [/^University of Chicago$/, 'Chicago'], [/^University of Illinois Urbana/, 'Urbana-Champaign'],
+    [/^University of Michigan$/, 'Ann Arbor'], [/London|^Imperial College|^LSE$|Bayes/, 'London'], [/University of Toronto/, 'Toronto'],
+    [/University of Waterloo/, 'Waterloo'], [/HEC Montr|McGill/, 'Montreal'], [/British Columbia/, 'Vancouver'],
+  ];
+  function cityOf(p) {
+    const pl = (QN.places[p.id] || {}).place;
+    if (pl && PLACE_CITY[pl]) return PLACE_CITY[pl];
+    const m = SCHOOL_CITY.find(([re]) => re.test(p.school));
+    return m ? m[1] : null;
+  }
+  const wbRanked = {};
+  WB.ranked.forEach((r) => { if (r.qn != null && !wbRanked[r.qn]) wbRanked[r.qn] = r; });
+  // typical program length by region, from the programs the workbook models (used for programs it doesn't)
+  const typicalMonths = {};
+  {
+    const by = {};
+    WB.ranked.forEach((r) => { const reg = r.qn != null && byId.get(r.qn) ? byId.get(r.qn).region : r.region; if (isNum(r.months)) (by[reg] = by[reg] || []).push(r.months); });
+    for (const k in by) typicalMonths[k] = Math.round(median(by[k]));
+  }
+  /* Total cost (tuition + living over the program) and the expected education loan.
+     Programs in the workbook use its Ranked_Programs and Funding_Loan sheets as they are (with the private scholarship
+     estimate when the plan is loaded); others are estimated from QuantNet tuition and the workbook's living cost for the
+     city, over the region's typical length. Returns null when there is no living cost or exchange rate to use. */
+  function costOf(p, S, planData) {
+    const C = window.ApplyCalc;
+    S = S || assumptions();
+    const ctx = costCtx(S);
+    const r = wbRanked[p.id];
+    let row, source, pl = null;
+    if (r && isNum(r.tuition) && r.city && isNum(r.months)) {
+      row = r; source = 'workbook';
+      pl = planData && planData.ranked ? planData.ranked[r.key] || null : null;
+    } else {
+      const city = cityOf(p);
+      const L = city && ctx.living.find((l) => l.city === city);
+      if (!L || !isNum(p.tuition) || L.cur !== p.tuitionCur || !S.fx[L.cur]) return null;
+      row = { tuition: p.tuition, cur: p.tuitionCur, city, months: typicalMonths[p.region] || 12 }; source = 'estimate';
+    }
+    const c = C.ranked(row, ctx, pl);
+    if (!isNum(c.V)) return null;
+    return {
+      source, city: row.city, months: row.months, cur: row.cur, tuitionLocal: row.tuition, livingMonth: c.T,
+      tuitionUSD: c.R, livingUSD: c.U, totalUSD: c.V, totalINR: c.AD, scholarshipINR: c.AH || 0, ownFunds: S.ownFunds || 0,
+      loanINR: c.AJ, emi: C.loan(c.AJ, row.months, S.loan), private: !!pl, loanTerms: S.loan,
+    };
+  }
+
   function statTile(value, label, sub) { return h('div', { class: 'stat' }, [h('div', { class: 'stat-value' }, value), h('div', { class: 'stat-label' }, label), sub ? h('div', { class: 'stat-sub muted' }, sub) : null]); }
 
   window.AP = {
     QN, WB, byId, h, D, isNum, money, inr, pct, fix, int, toUSD, regionCls, REGION, daysUntil, fmtDay, median, quantile, spearman,
     name, short, trackerRate, salaryUSD, tuitionUSD, growth, programURL,
+    assumeDefaults, assumptions, costCtx, costOf, cityOf, typicalMonths,
     store: { upsert, remove, get, plan, apps, settings, newId, importPlan, exportAll, importAll, onChange: (f) => listeners.push(f), sync: Sync, spec: SPEC },
     subnav, table, chart: { scatter, lines, bars, hist, legend }, statTile,
   };

@@ -7,26 +7,9 @@
   document.querySelectorAll('.qn-date').forEach((e) => (e.textContent = (QN.meta.scraped || '').slice(0, 10)));
 
   /* ---------- assumptions (defaults = workbook; overrides saved in the private store) ---------- */
-  const strip = (o) => { const c = Object.assign({}, o); delete c.notes; return c; };
-  const DEF = {
-    fx: Object.assign({}, WB.fx),
-    loan: { rate: WB.loan.rate, years: WB.loan.years, grace: WB.loan.grace },
-    ownFunds: 0,
-    roi: strip(WB.roiParams),
-    mp: strip(WB.masterParams),
-    living: Object.fromEntries(WB.living.map((l) => [l.city, l.month])),
-    cadCanada: 61.4,
-  };
-  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const DEF = A.assumeDefaults();
   let S;
-  function loadS() {
-    const o = A.store.settings();
-    S = clone(DEF);
-    for (const g of ['fx', 'loan', 'roi', 'mp', 'living']) if (o[g]) Object.assign(S[g], o[g]);
-    if (isNum(o.ownFunds)) S.ownFunds = o.ownFunds;
-    else { const pl = A.store.plan(); if (pl && pl.loan && isNum(pl.loan.ownFunds)) S.ownFunds = pl.loan.ownFunds; }
-    if (isNum(o.cadCanada)) S.cadCanada = o.cadCanada;
-  }
+  function loadS() { S = A.assumptions(); }
   function saveS() {
     const diff = {};
     for (const g of ['fx', 'loan', 'roi', 'mp', 'living']) { const d = {}; for (const k in S[g]) if (JSON.stringify(S[g][k]) !== JSON.stringify(DEF[g][k])) d[k] = S[g][k]; if (Object.keys(d).length) diff[g] = d; }
@@ -44,7 +27,7 @@
     if (hdr.btn) hdr.btn.disabled = !n;
   }
   const changedCount = () => { const o = A.store.settings(); return Object.values(o).reduce((n, v) => n + (typeof v === 'object' ? Object.keys(v).length : 1), 0); };
-  const ctx = () => ({ fx: S.fx, living: WB.living.map((l) => Object.assign({}, l, { month: S.living[l.city] })), tiers: WB.tiers, ownFunds: S.ownFunds });
+  const ctx = () => A.costCtx(S);
   const plan = () => A.store.plan();
   const key = (r) => r.key || `${r.school}|${r.program}`;
   const progLink = (r) => (r.qn != null ? h('a', { href: A.programURL(r.qn), title: 'Open in the program explorer' }, r.school) : r.school);

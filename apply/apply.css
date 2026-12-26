@@ -107,6 +107,7 @@ details.ap-more > summary { cursor: pointer; font-weight: 600; color: var(--head
 .src-list li { break-inside: avoid; margin-bottom: 0.3rem; }
 @media (max-width: 700px) { .deadline-list li { grid-template-columns: 4.5rem 1fr; } .deadline-list li > :last-child { grid-column: 2; } }
 .ap-table td.col-prog { min-width: 230px; }
+.ap-table td.col-money { white-space: nowrap; }
 .assume-grid input[type=checkbox] { width: auto; }
 .ap-toast { position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 50; max-width: 380px; padding: 0.75rem 1rem; border-radius: var(--radius-md); background: var(--bg-elev); color: var(--text);
   border: 1px solid var(--border); border-left: 4px solid var(--st-good); box-shadow: var(--shadow-md, 0 8px 24px rgba(0,0,0,.15)); font-size: 0.88rem; }
