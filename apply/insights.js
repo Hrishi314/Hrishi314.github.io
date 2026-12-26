@@ -35,6 +35,74 @@
     A.statTile(int(appsLatest.reduce((s, p) => s + p.apps, 0)), 'Applications filed', `${appsLatest.length} programs, ${appsYear - 1}–${appsYear} cycles`),
   );
 
+  /* ---------- T1. self-reported applications: admit rates and outcomes ---------- */
+  const TM = QN.meta.tracker;
+  if (TM) {
+    const MIN = 15;
+    const rows = P.filter((p) => p.trk && p.trk.recent && p.trk.recent.decided >= MIN).map((p) => ({ p, R: p.trk.recent, C: p.trk.current || {}, Al: p.trk.all }));
+    const tbl = h('div', { class: 'table-scroll' });
+    const nsub = (v, n) => (isNum(v) ? h('span', null, [pct(v), h('span', { class: 'sub' }, 'n=' + n)]) : '');
+    A.table(tbl, [
+      { label: 'Program', cls: 'col-prog', get: (x) => x.p.school, fmt: (v, x) => h('span', null, [h('a', { href: A.programURL(x.p.id) }, h('strong', null, x.p.school)), h('span', { class: 'sub' }, x.p.program)]) },
+      { label: 'Admit rate', num: true, title: `Admitted (accepted or enrolled) ÷ (admitted + rejected), ${TM.recentFrom} to ${TM.currentCycle}`, get: (x) => x.R.admit_rate, fmt: (v, x) => nsub(v, x.R.decided) },
+      { label: 'Indian applicants', num: true, title: 'Same rate for applicants from India (5+ decisions)', get: (x) => (x.R.india_decided >= 5 ? x.R.india_admit_rate : null), fmt: (v, x) => nsub(v, x.R.india_decided) },
+      { label: 'International', num: true, title: 'Applicants from outside the program\'s country (5+ decisions)', get: (x) => (x.R.intl_decided >= 5 ? x.R.intl_admit_rate : null), fmt: (v, x) => nsub(v, x.R.intl_decided) },
+      { label: TM.currentCycle + ' so far', num: true, title: 'Decisions posted this cycle, and applications still pending or waitlisted', get: (x) => x.C.reported || null, fmt: (v, x) => { if (!v) return ''; const w = (x.C.pending || 0) + (x.C.waitlisted || 0); return h('span', null, [x.C.decided ? `${x.C.admitted || 0} of ${x.C.decided} admitted` : 'No decisions', w ? h('span', { class: 'sub' }, w + ' waiting') : null]); } },
+      { label: 'Admits\' GRE Q', num: true, title: 'Median GRE Quant reported by admitted applicants over the same cycles (5+ reports)', get: (x) => (x.R.admit_gre_n >= 5 ? x.R.admit_median_gre_quant : null), fmt: (v, x) => (isNum(v) ? h('span', null, [Math.round(v), h('span', { class: 'sub' }, 'n=' + x.R.admit_gre_n)]) : '') },
+      { label: 'Days', num: true, title: 'Median days from submission to decision', get: (x) => x.R.median_decision_days, fmt: (v) => (isNum(v) ? Math.round(v) : '') },
+      { label: 'Official', num: true, title: 'The program\'s own acceptance rate', get: (x) => x.p.accept, fmt: (v) => (isNum(v) ? pct(v, 1) : '') },
+    ], rows, { sort: [1, 1], compact: true });
+    const byRate = rows.slice().sort((a, b) => a.R.admit_rate - b.R.admit_rate);
+    const ind = rows.filter((x) => x.R.india_decided >= 10 && isNum(x.R.india_admit_rate)).map((x) => ({ ...x, gap: x.R.india_admit_rate - x.R.admit_rate }));
+    const indLow = ind.filter((x) => x.gap <= -8).sort((a, b) => a.gap - b.gap), indHigh = ind.filter((x) => x.gap >= 8).sort((a, b) => b.gap - a.gap);
+    const cyc = TM.byCycle.filter((c) => c[3] >= 100).slice(-5);
+    const cur = P.filter((p) => p.trk && p.trk.current).map((p) => p.trk.current);
+    const curAdm = cur.reduce((s, c) => s + (c.admitted || 0), 0), curRej = cur.reduce((s, c) => s + (c.rejected || 0), 0), curWait = cur.reduce((s, c) => s + (c.pending || 0) + (c.waitlisted || 0), 0);
+    const fast = rows.filter((x) => isNum(x.R.median_decision_days)).sort((a, b) => a.R.median_decision_days - b.R.median_decision_days);
+    const lnk = (x, txt) => [h('a', { href: A.programURL(x.p.id) }, short(x.p)), txt];
+    const join = (arr, f) => arr.map((x, i) => [i ? ', ' : '', ...f(x)]).flat();
+    card('What applicants report: admit rates and outcomes', `${int(TM.applications)} applications self-reported on QuantNet's admissions tracker across ${TM.programs} programs. The table covers programs with ${MIN}+ decisions from ${TM.recentFrom} to ${TM.currentCycle}; it opens on the hardest first. Click a column to sort.`, tbl, [
+      [B('Hardest on the tracker: '), ...join(byRate.slice(0, 4), (x) => lnk(x, ` (${pct(x.R.admit_rate)})`)), '. ', B('Most open: '), ...join(byRate.slice(-3).reverse(), (x) => lnk(x, ` (${pct(x.R.admit_rate)})`)), '.'],
+      cyc.length >= 3 ? [B('Across all programs, by intake: '), cyc.map((c) => `Fall ${c[0]}: ${pct((100 * c[2]) / c[3])} admitted (${int(c[3])} decisions)`).join(' · '), '.'] : null,
+      ind.length ? [B('Indian applicants: '), indLow.length ? ['admitted noticeably less often at ', ...join(indLow.slice(0, 4), (x) => lnk(x, ` (${pct(x.R.india_admit_rate)} vs ${pct(x.R.admit_rate)})`))] : 'no program admits them markedly less often', indHigh.length ? ['; more often at ', ...join(indHigh.slice(0, 3), (x) => lnk(x, ` (${pct(x.R.india_admit_rate)} vs ${pct(x.R.admit_rate)})`))] : '', '. Programs with 10+ decisions from India.'] : null,
+      cur.length ? [B(`${TM.currentCycle} so far: `), `${int(curAdm)} admits, ${int(curRej)} rejections and ${int(curWait)} applications still waiting have been posted.`] : null,
+      fast.length >= 6 ? [B('Fastest decisions: '), ...join(fast.slice(0, 3), (x) => lnk(x, ` (${Math.round(x.R.median_decision_days)} days)`)), '. ', B('Slowest: '), ...join(fast.slice(-3).reverse(), (x) => lnk(x, ` (${Math.round(x.R.median_decision_days)} days)`)), '.'] : null,
+    ].filter(Boolean), `Self-reported, so the absolute rates run well above official ones (see "Do not trust tracker odds at face value" below); use them to compare programs and groups. Admitted counts accepted and enrolled; waitlists are not final and are left out. Tracker scraped ${(TM.scraped || '').slice(0, 10)}: ${int(TM.applications)} of the ${int(TM.onSite)} applications listed.`);
+  }
+
+  /* ---------- T2. reviews ---------- */
+  if (TM && TM.reviews) {
+    const MINR = 8;
+    const rows = P.filter((p) => p.rv && p.rv.n >= MINR);
+    const tbl = h('div', { class: 'table-scroll' });
+    const st = (v) => (isNum(v) ? v.toFixed(2) : '');
+    A.table(tbl, [
+      { label: 'Program', cls: 'col-prog', get: (p) => p.school, fmt: (v, p) => h('span', null, [h('a', { href: A.programURL(p.id) }, h('strong', null, p.school)), h('span', { class: 'sub' }, p.program)]) },
+      { label: 'Reviews', num: true, get: (p) => p.rv.n },
+      { label: 'Rating', num: true, get: (p) => p.rv.avg, fmt: st },
+      { label: 'Last 3 years', num: true, title: 'Average rating of reviews from the last three years', get: (p) => (p.rv.recentN >= 3 ? p.rv.recentAvg : null), fmt: (v, p) => (isNum(v) ? h('span', null, [v.toFixed(2), h('span', { class: 'sub' }, 'n=' + p.rv.recentN)]) : '') },
+      { label: 'Career services', num: true, get: (p) => p.rv.career, fmt: st },
+      { label: 'Courses', num: true, get: (p) => p.rv.courses, fmt: st },
+      { label: 'Students', num: true, get: (p) => p.rv.students, fmt: st },
+      { label: 'Recommend', num: true, title: 'Share of reviewers who would recommend the program (of those who answered)', get: (p) => (p.rv.recommendN >= 5 ? p.rv.recommendPct : null), fmt: (v, p) => (isNum(v) ? h('span', null, [pct(v), h('span', { class: 'sub' }, 'n=' + p.rv.recommendN)]) : '') },
+    ], rows, { sort: [2, -1], compact: true });
+    const withC = rows.filter((p) => isNum(p.rv.career) && p.rv.recommendN >= 5);
+    const career = withC.slice().sort((a, b) => b.rv.career - a.rv.career);
+    const moved = rows.filter((p) => p.rv.recentN >= 3 && isNum(p.rv.recentAvg)).map((p) => ({ p, d: p.rv.recentAvg - p.rv.avg }));
+    const up = moved.filter((x) => x.d >= 0.3).sort((a, b) => b.d - a.d), down = moved.filter((x) => x.d <= -0.3).sort((a, b) => a.d - b.d);
+    const rec = rows.filter((p) => p.rv.recommendN >= 5).sort((a, b) => a.rv.recommendPct - b.rv.recommendPct);
+    const L = (p, t) => [h('a', { href: A.programURL(p.id) }, short(p)), t];
+    const J = (arr, f) => arr.map((x, i) => [i ? ', ' : '', ...f(x)]).flat();
+    const rk = P.filter((p) => p.rv && p.rv.n >= MINR && p.rankList && isNum(p.rankList.rank) && p.rankList.list === 'US');
+    const rho = rk.length >= 8 ? A.spearman(rk.map((p) => -p.rankList.rank), rk.map((p) => p.rv.avg)) : null;
+    card('What students say: reviews', `${int(TM.reviews)} reviews by students and graduates across ${TM.reviewPrograms} programs; the table lists those with ${MINR}+ reviews. Sub-ratings and "would recommend" come from QuantNet's newer review form, so they cover fewer reviews.`, tbl, [
+      career.length ? [B('Best career services: '), ...J(career.slice(0, 3), (p) => L(p, ` (${p.rv.career.toFixed(2)})`)), '. ', B('Weakest: '), ...J(career.slice(-3).reverse(), (p) => L(p, ` (${p.rv.career.toFixed(2)})`)), '.'] : null,
+      up.length || down.length ? [B('Recent reviews: '), up.length ? ['warmer at ', ...J(up.slice(0, 3), (x) => L(x.p, ` (${x.p.rv.recentAvg.toFixed(2)} vs ${x.p.rv.avg.toFixed(2)} overall)`))] : '', up.length && down.length ? '; ' : '', down.length ? ['cooler at ', ...J(down.slice(0, 3), (x) => L(x.p, ` (${x.p.rv.recentAvg.toFixed(2)} vs ${x.p.rv.avg.toFixed(2)})`))] : '', '.'] : null,
+      rec.length ? [B('Least often recommended: '), ...J(rec.slice(0, 3), (p) => L(p, ` (${pct(p.rv.recommendPct)} of ${p.rv.recommendN})`)), '.'] : null,
+      rho ? [B(Math.abs(rho.r) < 0.3 ? 'Ratings barely track the ranking: ' : 'Better-ranked programs are rated higher: '), `rank correlation ${rho.r.toFixed(2)} across ${rho.n} ranked US programs. Reviews measure satisfaction, not placement.`] : null,
+    ].filter(Boolean), 'Reviews are written by people who chose to post, so a few reviews can swing a program\'s average. Each program page links to its reviews on QuantNet.');
+  }
+
   /* ---------- 0. the latest QuantNet ranking: who moved, and the employer score ---------- */
   {
     const ED = QN.meta.rankEditions || {};

@@ -63,9 +63,9 @@
       get: (p) => (cost(p) || {}).loanINR, fmt: (v, p) => { const c = cost(p); return c ? h('span', null, [A.inr(v), h('span', { class: 'sub' }, 'EMI ' + A.inr(c.emi.L) + '/mo')]) : ''; } },
     { label: 'Salary ÷ tuition', num: true, title: 'First-year base salary divided by program tuition (USD)', get: sTU, fmt: (v) => (isNum(v) ? v.toFixed(2) + '×' : '') },
     { label: 'Apps growth', num: true, title: 'Annual growth in applications over the last 5 reported years', get: appsGrowth, fmt: (v) => (isNum(v) ? (v > 0 ? '+' : '') + v.toFixed(0) + '%/yr' : '') },
-    { label: 'Tracker admit', num: true, title: 'Accepted ÷ (accepted + rejected) on the QuantNet tracker; n = decisions', get: (p) => (A.trackerRate(p) || {}).rate,
-      fmt: (v, p) => { const t = A.trackerRate(p); return t ? h('span', null, [pct(t.rate), h('span', { class: 'sub' }, 'n=' + t.n)]) : ''; } },
-    { label: 'Rating', num: true, get: (p) => p.rating, fmt: (v, p) => (isNum(v) ? h('span', null, [v.toFixed(2), h('span', { class: 'sub' }, (p.reviews || 0) + ' reviews')]) : '') },
+    { label: 'Tracker admit', num: true, title: 'Self-reported on the QuantNet tracker: admitted (accepted or enrolled) ÷ (admitted + rejected), over the last 3 cycles when they hold 10+ decisions, else all cycles; n = decisions. Applicants who post results are stronger than average, so this runs above the official rate.', get: (p) => (A.trackerRate(p) || {}).rate,
+      fmt: (v, p) => { const t = A.trackerRate(p); return t ? h('span', { title: t.scope }, [pct(t.rate), h('span', { class: 'sub' }, 'n=' + t.n + (t.scope === 'all cycles' ? ' · all' : ''))]) : ''; } },
+    { label: 'Rating', num: true, title: 'Average review rating on QuantNet; the sub-label gives the share of reviewers who would recommend the program, where stated', get: (p) => p.rating, fmt: (v, p) => (isNum(v) ? h('span', null, [v.toFixed(2), h('span', { class: 'sub' }, (p.reviews || 0) + ' reviews' + (p.rv && isNum(p.rv.recommendPct) && p.rv.recommendN >= 5 ? ` · ${Math.round(p.rv.recommendPct)}% rec.` : ''))]) : '') },
   ];
   function drawTable() {
     const rows = filtered();
@@ -156,24 +156,63 @@
         : 'No estimate: QuantNet lists no tuition for this program.'));
     }
 
-    // tracker + employer mix
-    const two = h('div', { class: 'ap-grid-2' });
-    const trk = h('div');
-    const trN = (t.accepted || 0) + (t.rejected || 0) + (t.waitlisted || 0) + (t.pending || 0);
-    if (trN) {
-      A.chart.bars(trk, [['Accepted', t.accepted, 'c-good'], ['Rejected', t.rejected, 'c-bad'], ['Waitlisted', t.waitlisted, 'c-warn'], ['Pending', t.pending, 'c-idle']]
-        .map(([label, v, cls]) => ({ label, value: v || 0, cls, text: int(v || 0) })));
-      two.append(h('div', null, [h('h4', { class: 'opt-label' }, 'QuantNet tracker (all cycles)'), trk,
-        h('p', { class: 'ap-note' }, tr ? (isNum(p.accept)
-          ? `Tracker admit rate ${pct(tr.rate)} vs official ${pct(p.accept, 1)}: tracker users ${tr.rate > p.accept * 2 ? 'are admitted far more often than applicants overall, a strong self-selection effect' : 'look broadly like the applicant pool'}.`
-          : `Tracker admit rate ${pct(tr.rate)} from ${tr.n} decisions; no official rate published.`) : 'Too few tracker decisions for a rate.')]));
+    // self-reported applications: outcomes by cycle, subgroups; then reviews
+    const two = h('div'), two2 = h('div', { class: 'ap-grid-2' });
+    const K = p.trk;
+    if (K && K.cycles && K.cycles.length) {
+      const rowsC = K.cycles.slice().reverse();
+      const tblC = h('div', { class: 'table-scroll' });
+      A.table(tblC, [
+        { label: 'Cycle', cls: 'col-money', get: (c) => c[0], sortable: false },
+        { label: 'Reported', num: true, get: (c) => c[1], sortable: false },
+        { label: 'Admitted', num: true, get: (c) => c[2], sortable: false },
+        { label: 'Rejected', num: true, get: (c) => c[3], sortable: false },
+        { label: 'Waiting', num: true, title: 'Pending or waitlisted', get: (c) => c[4] || null, sortable: false },
+        { label: 'Admit rate', num: true, title: 'Admitted ÷ (admitted + rejected)', get: (c) => (c[2] + c[3] ? (100 * c[2]) / (c[2] + c[3]) : null), fmt: (v, c) => (isNum(v) ? h('span', null, [pct(v), c[2] + c[3] < 10 ? h('span', { class: 'sub' }, 'few') : null]) : ''), sortable: false },
+        { label: 'Days', num: true, title: 'Median days from submission to decision', get: (c) => c[5], fmt: (v) => (isNum(v) ? Math.round(v) : ''), sortable: false },
+      ], rowsC, { compact: true });
+      const R = K.recent || {}, Al = K.all || {}, C = K.current || {};
+      const sub = (o, rk, nk, who) => (isNum(o[rk]) && o[nk] >= 5 ? `${who} ${pct(o[rk])} (n=${o[nk]})` : null);
+      const groups = [sub(R, 'india_admit_rate', 'india_decided', 'Indian applicants'), sub(R, 'intl_admit_rate', 'intl_decided', 'international'), sub(R, 'domestic_admit_rate', 'domestic_decided', 'domestic')].filter(Boolean);
+      two.append(h('div', null, [h('h4', { class: 'opt-label' }, 'What applicants report: outcomes by cycle'), tblC,
+        h('p', { class: 'ap-note' }, [
+          `${int(Al.reported)} self-reported applications on QuantNet's tracker; ${int(Al.admitted)} admitted, ${int(Al.rejected)} rejected${Al.enrolled ? `, ${int(Al.enrolled)} of the admits enrolled` : ''}. `,
+          isNum(R.admit_rate) && R.decided >= 10 ? `Last 3 cycles: ${pct(R.admit_rate)} admitted of ${R.decided} decisions${isNum(R.median_decision_days) ? `, median ${Math.round(R.median_decision_days)} days to a decision` : ''}. ` : '',
+          C.reported ? `${QN.meta.tracker.currentCycle} so far: ${C.admitted} admitted, ${C.rejected || 0} rejected, ${(C.pending || 0) + (C.waitlisted || 0)} waiting. ` : '',
+          groups.length ? `Admit rate by applicant, last 3 cycles: ${groups.join(', ')}. ` : '',
+          isNum(R.admit_median_gre_quant) && R.admit_gre_n >= 5 ? `Admits' median GRE Quant ${R.admit_median_gre_quant} (n=${R.admit_gre_n}). ` : '',
+          isNum(p.accept) && isNum(R.admit_rate) && R.decided >= 10 ? `The official rate is ${pct(p.accept, 1)}: people who post results are a stronger-than-average group, so treat these as relative, not as your odds.` : 'Self-reported, so stronger applicants are over-represented.',
+        ])]));
+    } else {
+      const t = p.tracker || {};
+      const trN = (t.accepted || 0) + (t.rejected || 0) + (t.waitlisted || 0) + (t.pending || 0);
+      if (trN) {
+        const trk = h('div');
+        A.chart.bars(trk, [['Accepted', t.accepted, 'c-good'], ['Rejected', t.rejected, 'c-bad'], ['Waitlisted', t.waitlisted, 'c-warn'], ['Pending', t.pending, 'c-idle']]
+          .map(([label, v, cls]) => ({ label, value: v || 0, cls, text: int(v || 0) })));
+        two.append(h('div', null, [h('h4', { class: 'opt-label' }, 'QuantNet tracker (all cycles)'), trk,
+          h('p', { class: 'ap-note' }, tr ? `Tracker admit rate ${pct(tr.rate)} from ${tr.n} decisions.` : 'Too few tracker decisions for a rate.')]));
+      }
     }
+    if (p.rv && p.rv.n) {
+      const V = p.rv, rvEl = h('div');
+      const bars = [['Overall', V.avg], ['Career services', V.career], ['Courses and instructors', V.courses], ['Student quality', V.students]].filter(([, v]) => isNum(v));
+      A.chart.bars(rvEl, bars.map(([label, v]) => ({ label, value: v, cls: 'c-a', text: v.toFixed(2) + ' / 5' })), { max: 5 });
+      two2.append(h('div', null, [h('h4', { class: 'opt-label' }, `What students say: ${V.n} review${V.n === 1 ? '' : 's'}`), rvEl,
+        h('p', { class: 'ap-note' }, [
+          isNum(V.recommendPct) && V.recommendN >= 3 ? `${pct(V.recommendPct)} of the ${V.recommendN} reviewers who answered would recommend the program. ` : '',
+          V.recentN ? `${V.recentN} review${V.recentN === 1 ? '' : 's'} in the last three years${isNum(V.recentAvg) ? `, averaging ${V.recentAvg.toFixed(2)}` : ''}${isNum(V.recentAvg) && isNum(V.avg) && Math.abs(V.recentAvg - V.avg) >= 0.3 ? (V.recentAvg > V.avg ? ', better than its long-run average' : ', below its long-run average') : ''}. ` : 'No reviews in the last three years. ',
+          'Sub-ratings come from the newer review form, so they cover fewer reviews. ',
+          p.url ? h('a', { href: p.url + 'reviews', target: '_blank', rel: 'noopener' }, 'Read the reviews on QuantNet →') : null,
+        ])]));
+    }
+    if (two.children.length) { kids.push(two); }
     if (p.mix && p.mix.items.length) {
       const mx = h('div');
       A.chart.bars(mx, p.mix.items.map((m, i) => ({ label: m.type, value: m.pct, cls: ['c-a', 'c-b', 'c-c', 'c-d'][i % 4], text: `${m.pct}% (${m.n})` })), { max: 100 });
-      two.append(h('div', null, [h('h4', { class: 'opt-label' }, 'Employer mix'), mx, h('p', { class: 'ap-note' }, p.mix.note + '. Shares of listed employers, not of graduates.')]));
+      two2.append(h('div', null, [h('h4', { class: 'opt-label' }, 'Employer mix'), mx, h('p', { class: 'ap-note' }, p.mix.note + '. Shares of listed employers, not of graduates.')]));
     }
-    if (two.children.length) kids.push(two);
+    if (two2.children.length) kids.push(two2);
 
     // workbook facts
     const r = w.ranked;

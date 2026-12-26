@@ -69,7 +69,17 @@
     if (siblings > 1) { const m = p.program.match(/\(([^)]+)\)/) || p.program.match(/(Courant|Tandon|Stern|Tepper|Booth|Kellogg|Rady|Anderson|Haas)/); sc += ' ' + (m ? m[1] : p.program.replace(/^(MS|MSc|Master|M\.?S\.?)( of| in)? /i, '').split(/ /).slice(0, 2).join(' ')); }
     return sc;
   }
-  const trackerRate = (p) => { const t = p.tracker || {}; const n = (t.accepted || 0) + (t.rejected || 0); return n >= 5 ? { rate: (100 * t.accepted) / n, n } : null; };
+  /* Self-reported tracker admit rate: admitted (accepted or enrolled) ÷ (admitted + rejected).
+     Prefers the last three cycles when they hold 10+ decisions, else all cycles; falls back to the program page's totals. */
+  const trackerRate = (p, scope) => {
+    const k = p.trk || {};
+    const pick = scope ? k[scope] : (k.recent && k.recent.decided >= 10 ? k.recent : k.all);
+    const lbl = { recent: 'last 3 cycles', all: 'all cycles', current: 'this cycle' };
+    if (pick && pick.decided >= 5) return { rate: (100 * pick.admitted) / pick.decided, n: pick.decided, scope: lbl[scope || (pick === k.recent ? 'recent' : 'all')] };
+    if (scope) return null;
+    const t = p.tracker || {}; const n = (t.accepted || 0) + (t.rejected || 0);
+    return n >= 5 ? { rate: (100 * t.accepted) / n, n, scope: 'all cycles' } : null;
+  };
   const salaryUSD = (p) => toUSD(p.base, p.salaryCur || 'USD');
   const tuitionUSD = (p) => toUSD(p.tuition, p.tuitionCur);
   function growth(series, years) {
