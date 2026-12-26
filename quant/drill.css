@@ -47,7 +47,7 @@ kbd { font-family: var(--font-mono); font-size: 0.75rem; padding: 0.05rem 0.35re
 .choice.is-right { border-color: var(--good); box-shadow: 0 0 0 2px color-mix(in oklab, var(--good) 40%, transparent); }
 .choice.is-wrong { border-color: var(--bad); box-shadow: 0 0 0 2px color-mix(in oklab, var(--bad) 40%, transparent); }
 .qprogress { width: 100%; height: 4px; border-radius: 999px; background: var(--bg-soft); overflow: hidden; margin-top: 0.6rem; }
-.qprogress > div { height: 100%; background: var(--accent); }
+.qprogress > div { height: 100%; background: var(--grad, var(--accent)); }
 
 /* results */
 .result-head { display: flex; flex-wrap: wrap; gap: 1rem; align-items: baseline; justify-content: space-between; }

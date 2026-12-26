@@ -3,16 +3,15 @@ const navMenu = document.querySelector('.nav-menu');
 const navbar = document.querySelector('.navbar');
 
 if (navToggle && navMenu) {
-  navToggle.addEventListener('click', () => {
-    const isOpen = navMenu.classList.toggle('is-open');
-    navToggle.setAttribute('aria-expanded', String(isOpen));
-  });
-
-  document.addEventListener('click', (event) => {
-    if (!navbar.contains(event.target)) {
-      navMenu.classList.remove('is-open');
-      navToggle.setAttribute('aria-expanded', 'false');
-    }
+  const setOpen = (open) => {
+    navMenu.classList.toggle('is-open', open);
+    navToggle.setAttribute('aria-expanded', String(open));
+    navToggle.textContent = open ? '✕' : '☰';
+  };
+  navToggle.addEventListener('click', () => setOpen(!navMenu.classList.contains('is-open')));
+  document.addEventListener('click', (event) => { if (!navbar.contains(event.target)) setOpen(false); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && navMenu.classList.contains('is-open')) { setOpen(false); navToggle.focus(); }
   });
 }
 
